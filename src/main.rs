@@ -16,7 +16,6 @@ fn handle_connection(mut stream: TcpStream) {
 	};
 
 	let contents = fs::read_to_string(filename).unwrap();
-	let length = contents.len();
 	let response = format!(
 		"{}\r\nContent-Length: {}\r\n\r\n{}",
 		status_line,
