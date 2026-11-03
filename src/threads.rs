@@ -9,17 +9,28 @@ struct Worker {
 }
 
 pub(crate) struct ThreadPool {
-	sender: mpsc::Sender<Job>,
+	sender: Option<mpsc::Sender<Job>>,
 	workers: Vec<Worker>,
 }
 
 impl Worker {
 	fn new(id: usize, receiver: Arc<Mutex<mpsc::Receiver<Job>>>) -> Worker {
 		let thread = thread::spawn(move || {
-			while let Ok(job) = receiver.lock().unwrap().recv() {
-				println!("Worker {} got a job; executing...", id);
+			loop {
+				let message = receiver.lock().unwrap().recv();
 
-				job();
+				match message {
+					Ok(job) => {
+						println!("Worker {} got a job; executing...", id);
+
+						job();
+					}
+					Err(_) => {
+						println!("Worker {} disconnected; shutting down...", id);
+
+						break;
+					}
+				}
 			}
 		});
 
@@ -47,7 +58,10 @@ impl ThreadPool {
 			workers.push(Worker::new(id, Arc::clone(&receiver)));
 		}
 
-		ThreadPool { sender, workers }
+		ThreadPool {
+			sender: Some(sender),
+			workers,
+		}
 	}
 
 	pub(crate) fn execute<F>(&self, f: F)
@@ -56,6 +70,18 @@ impl ThreadPool {
 	{
 		let job = Box::new(f);
 
-		self.sender.send(job).unwrap();
+		self.sender.as_ref().unwrap().send(job).unwrap();
+	}
+}
+
+impl Drop for ThreadPool {
+	fn drop(&mut self) {
+		drop(self.sender.take());
+
+		for worker in self.workers.drain(..) {
+			println!("Shutting down Worker {}", worker.id);
+
+			worker.thread.join().unwrap();
+		}
 	}
 }
