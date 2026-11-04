@@ -23,7 +23,7 @@ fn handle_connection(mut stream: TcpStream) {
 			let status_line = "HTTP/1.1 200 OK";
 
 			format!(
-				"{}\rContent-Length: {}\r\n\r\n{}",
+				"{}\r\nContent-Length: {}\r\nContent-Type: text/html\r\n\r\n{}",
 				status_line,
 				contents.len(),
 				contents,
@@ -35,7 +35,7 @@ fn handle_connection(mut stream: TcpStream) {
 			let status_line = "HTTP/1.1 200 OK";
 
 			format!(
-				"{}\r\nContent-Length: {}\r\n\r\n{}",
+				"{}\r\nContent-Length: {}\r\nContent-Type: text/html\r\n\r\n{}",
 				status_line,
 				contents.len(),
 				contents
@@ -46,7 +46,7 @@ fn handle_connection(mut stream: TcpStream) {
 			let status_line = "HTTP/1.1 404 NOT FOUND";
 
 			format!(
-				"{}\r\nContent-Length: {}\r\n\r\n{}",
+				"{}\r\nContent-Length: {}\r\nContent-Type: text/html\r\n\r\n{}",
 				status_line,
 				contents.len(),
 				contents
