@@ -13,18 +13,46 @@ fn handle_connection(mut stream: TcpStream) {
 	let buf_reader = BufReader::new(&stream);
 	let request_line = buf_reader.lines().next().unwrap().unwrap();
 
-	let (status_line, filename) = match &request_line[..] {
-		"GET / HTTP/1.1" => ("HTTP/1.1 200 OK", "./html/default.html"),
-		_ => ("HTTP/1.1 404 NOT FOUND", "./html/404.html")
-	};
+	let mut parts = request_line.split_whitespace();
+	let method = parts.next().unwrap();
+	let path = parts.next().unwrap();
 
-	let contents = fs::read_to_string(filename).unwrap();
-	let response = format!(
-		"{}\r\nContent-Length: {}\r\n\r\n{}",
-		status_line,
-		contents.len(),
-		contents
-	);
+	let response = match (method, path) {
+		("GET", "/") => {
+			let contents = fs::read_to_string("./html/default.html").unwrap();
+			let status_line = "HTTP/1.1 200 OK";
+
+			format!(
+				"{}\rContent-Length: {}\r\n\r\n{}",
+				status_line,
+				contents.len(),
+				contents,
+			)
+		}
+		("GET", "/version") => {
+			let version = env!("CARGO_PKG_VERSION");
+			let contents = format!("v{}", version);
+			let status_line = "HTTP/1.1 200 OK";
+
+			format!(
+				"{}\r\nContent-Length: {}\r\n\r\n{}",
+				status_line,
+				contents.len(),
+				contents
+			)
+		},
+		_ => {
+			let contents = fs::read_to_string("./html/404.html").unwrap();
+			let status_line = "HTTP/1.1 404 NOT FOUND";
+
+			format!(
+				"{}\r\nContent-Length: {}\r\n\r\n{}",
+				status_line,
+				contents.len(),
+				contents
+			)
+		}
+	};
 
 	stream.write_all(response.as_bytes()).unwrap();
 }
