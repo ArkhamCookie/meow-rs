@@ -40,7 +40,7 @@ fn handle_connection(mut stream: TcpStream) {
 				contents.len(),
 				contents
 			)
-		},
+		}
 		_ => {
 			let contents = fs::read_to_string("./html/404.html").unwrap();
 			let status_line = "HTTP/1.1 404 NOT FOUND";
