@@ -5,7 +5,7 @@ mod tests {
 	use httpmock::prelude::*;
 
 	#[test]
-	fn basic_mock_test() {
+	fn version_test() {
 		let server = MockServer::start();
 		let version = env!("CARGO_PKG_VERSION");
 		let contents = format!("v{}", version);
