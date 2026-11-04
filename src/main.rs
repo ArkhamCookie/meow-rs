@@ -41,6 +41,39 @@ fn handle_connection(mut stream: TcpStream) {
 				contents
 			)
 		}
+		("GET", path) => {
+			let path = format!(".{}", &path);
+
+			let contents = fs::read_to_string(&path);
+			let mut status_line = "HTTP/1.1 200 OK";
+
+			let contents = match contents {
+				Ok(contents) => {
+					contents
+				}
+				Err(error) => {
+					eprintln!("[ERROR]: {}", error);
+					status_line = "500 INTERAL SERVER ERROR";
+					fs::read_to_string("./web/html/500.html").unwrap()
+				}
+			};
+
+			let file_type = if path.ends_with(".css") {
+				"text/css"
+			} else if path.ends_with(".js") {
+				"application/javascript"
+			} else {
+				"text/html"
+			};
+
+			format!(
+				"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+				status_line,
+				file_type,
+				contents.len(),
+				contents
+			)
+		}
 		_ => {
 			let contents = fs::read_to_string("./web/html/404.html").unwrap();
 			let status_line = "HTTP/1.1 404 NOT FOUND";
