@@ -19,7 +19,7 @@ fn handle_connection(mut stream: TcpStream) {
 
 	let response = match (method, path) {
 		("GET", "/") => {
-			let contents = fs::read_to_string("./html/default.html").unwrap();
+			let contents = fs::read_to_string("./web/html/default.html").unwrap();
 			let status_line = "HTTP/1.1 200 OK";
 
 			format!(
@@ -42,7 +42,7 @@ fn handle_connection(mut stream: TcpStream) {
 			)
 		}
 		_ => {
-			let contents = fs::read_to_string("./html/404.html").unwrap();
+			let contents = fs::read_to_string("./web/html/404.html").unwrap();
 			let status_line = "HTTP/1.1 404 NOT FOUND";
 
 			format!(
