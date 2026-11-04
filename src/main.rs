@@ -19,7 +19,7 @@ fn handle_connection(mut stream: TcpStream) {
 
 	let response = match (method, path) {
 		("GET", "/") => {
-			let contents = fs::read_to_string("./web/html/default.html").unwrap();
+			let contents = fs::read_to_string("./web/html/default.html").expect("should be able to find and read default page");
 			let status_line = "HTTP/1.1 200 OK";
 
 			format!(
@@ -54,7 +54,7 @@ fn handle_connection(mut stream: TcpStream) {
 				Err(error) => {
 					eprintln!("[ERROR]: {}", error);
 					status_line = "500 INTERAL SERVER ERROR";
-					fs::read_to_string("./web/html/500.html").unwrap()
+					fs::read_to_string("./web/html/500.html").expect("should be able to find and read default error (500) page")
 				}
 			};
 
@@ -75,7 +75,7 @@ fn handle_connection(mut stream: TcpStream) {
 			)
 		}
 		_ => {
-			let contents = fs::read_to_string("./web/html/404.html").unwrap();
+			let contents = fs::read_to_string("./web/html/404.html").expect("file should be find and read default 404 page");
 			let status_line = "HTTP/1.1 404 NOT FOUND";
 
 			format!(
