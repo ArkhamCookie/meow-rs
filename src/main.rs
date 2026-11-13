@@ -52,6 +52,7 @@ fn handle_connection(mut stream: TcpStream) {
 					contents
 				}
 				Err(error) => {
+					eprintln!("[ERROR]: Issue getting {} file", &path);
 					eprintln!("[ERROR]: {}", error);
 					status_line = "500 INTERAL SERVER ERROR";
 					fs::read_to_string("./web/html/500.html").expect("should be able to find and read default error (500) page")
