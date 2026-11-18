@@ -19,7 +19,8 @@ fn handle_connection(mut stream: TcpStream) {
 
 	let response = match (method, path) {
 		("GET", "/") => {
-			let contents = fs::read_to_string("./web/html/default.html").expect("should be able to find and read default page");
+			let contents = fs::read_to_string("./web/html/default.html")
+				.expect("should be able to find and read default page");
 			let status_line = "HTTP/1.1 200 OK";
 
 			format!(
@@ -48,14 +49,13 @@ fn handle_connection(mut stream: TcpStream) {
 			let mut status_line = "HTTP/1.1 200 OK";
 
 			let contents = match contents {
-				Ok(contents) => {
-					contents
-				}
+				Ok(contents) => contents,
 				Err(error) => {
 					eprintln!("[ERROR]: Issue getting {} file", &path);
 					eprintln!("[ERROR]: {}", error);
 					status_line = "500 INTERAL SERVER ERROR";
-					fs::read_to_string("./web/html/500.html").expect("should be able to find and read default error (500) page")
+					fs::read_to_string("./web/html/500.html")
+						.expect("should be able to find and read default error (500) page")
 				}
 			};
 
@@ -76,7 +76,8 @@ fn handle_connection(mut stream: TcpStream) {
 			)
 		}
 		_ => {
-			let contents = fs::read_to_string("./web/html/404.html").expect("file should be find and read default 404 page");
+			let contents = fs::read_to_string("./web/html/404.html")
+				.expect("file should be find and read default 404 page");
 			let status_line = "HTTP/1.1 404 NOT FOUND";
 
 			format!(
