@@ -87,7 +87,7 @@ impl Request {
 				// Homepage
 				"./" => {
 					file_type = Some("text/html");
-					fs::read_to_string("./web/html/default.html")
+					fs::read_to_string("./web/html/home.html")
 				}
 				// Version JSON
 				"./version" => {
