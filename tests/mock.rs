@@ -11,8 +11,7 @@ mod tests {
 		let contents = format!("v{}", version);
 
 		let mock = server.mock(|when, then| {
-			when.method("GET")
-				.path("/version");
+			when.method("GET").path("/version");
 			then.status(200)
 				.header("content-type", "text/json")
 				.body(contents);
