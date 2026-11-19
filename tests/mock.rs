@@ -7,14 +7,10 @@ mod tests {
 	#[test]
 	fn version_test() {
 		let server = MockServer::start();
-		let version = env!("CARGO_PKG_VERSION");
-		let contents = format!("v{}", version);
 
 		let mock = server.mock(|when, then| {
 			when.method("GET").path("/version");
-			then.status(200)
-				.header("content-type", "text/json")
-				.body(contents);
+			then.status(200);
 		});
 
 		let response = reqwest::blocking::get(server.url("/version")).unwrap();
