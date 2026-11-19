@@ -2,6 +2,30 @@
 
 A simple http server for displaying images of your pets!
 
+## Running
+
+I recommend using [Docker](https://www.docker.com/) or [Podman](https://podman.io/) for production and Cargo for development/testing.
+
+### Docker
+
+```shell
+docker build . --tag meow-rs
+docker container run --detach --publish 7878:7878 localhost/meow-rs:latest
+```
+
+### Podman
+
+```shell
+podman build . --tag meow-rs
+podman run --detach --publish 7878:7878 localhost/meow-rs:latest
+```
+
+### Cargo
+
+```shell
+cargo run
+```
+
 ## Goals
 
 ### Be a Fun Learning Experience

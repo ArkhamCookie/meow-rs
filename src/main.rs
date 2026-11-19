@@ -7,7 +7,7 @@ use crate::threads::ThreadPool;
 mod handlers;
 mod threads;
 
-const IP: &str = "127.0.0.1";
+const IP: &str = "0.0.0.0";
 const PORT: &str = "7878";
 
 fn handle_connection(mut stream: TcpStream) {
