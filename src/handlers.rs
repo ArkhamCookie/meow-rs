@@ -4,6 +4,7 @@ use std::io;
 /// HTTP [request methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods)
 #[derive(Debug, PartialEq)]
 pub(crate) enum Method {
+	/// [GET request method](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/GET)
 	GET,
 }
 
@@ -122,7 +123,7 @@ impl Request {
 			));
 		}
 
-		// TODO: Handle binary files...
+		// TODO: Handle binary files yet...
 		println!("not handling {} (yet)...", &path);
 		return Ok(String::new());
 
