@@ -73,7 +73,7 @@ impl Request {
 			));
 		}
 
-		// Check if file is an image
+		// Check if file is binary we plan to handle
 		if path.ends_with(".png") {
 			file_type = Some("image/png")
 		} else if path.ends_with(".jpg") {
@@ -123,7 +123,7 @@ impl Request {
 			));
 		}
 
-		// TODO: Handle binary files yet...
+		// TODO: Handle binary files...
 		println!("not handling {} (yet)...", &path);
 		return Ok(String::new());
 
