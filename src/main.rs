@@ -1,11 +1,11 @@
 use std::io::Write;
 use std::net::{TcpListener, TcpStream};
 
-use crate::handlers::Fetch;
+use crate::fetch::Fetch;
 use crate::request::Request;
 use crate::threads::ThreadPool;
 
-mod handlers;
+mod fetch;
 mod request;
 mod threads;
 mod types;
