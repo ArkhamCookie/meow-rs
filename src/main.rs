@@ -1,11 +1,13 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 
-use crate::handlers::{Method, Request};
+use crate::handlers::Request;
 use crate::threads::ThreadPool;
+use crate::types::Method;
 
 mod handlers;
 mod threads;
+mod types;
 
 const IP: &str = "0.0.0.0";
 const PORT: &str = "7878";
