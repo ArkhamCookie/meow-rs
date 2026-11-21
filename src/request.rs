@@ -9,6 +9,7 @@ use crate::types::Method;
 pub(crate) struct Request {
 	pub(crate) method: Method,
 	pub(crate) path: String,
+	pub(crate) options: Vec<String>,
 }
 
 impl Request {
@@ -23,8 +24,22 @@ impl Request {
 
 		let mut parts = request_line.split_whitespace();
 		let method = Method::new(parts.next().expect("should be a method"));
-		let path = format!(".{}", parts.next().expect("should be a path"));
+		let mut path_and_options: Vec<&str> = parts.next().expect("should have a path (and maybe options)").split('?').collect();
+		let path = format!(".{}", path_and_options[0]);
+		let mut options = Vec::new();
 
-		Self { method, path }
+		if path_and_options.len() > 1 {
+			path_and_options.remove(0);
+
+			for option in path_and_options {
+				options.push(option.to_string());
+			}
+		}
+
+		Self {
+			method,
+			path,
+			options,
+		}
 	}
 }

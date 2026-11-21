@@ -66,9 +66,7 @@ impl Fetch {
 		}
 
 		if file_type.is_none() {
-			let options_and_path: Vec<&str> = path.split('?').collect();
-
-			let contents = match options_and_path[0] {
+			let contents = match path.as_str() {
 				// Homepage
 				"./" => {
 					file_type = Some("text/html");
