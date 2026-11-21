@@ -8,8 +8,8 @@ use crate::types::Method;
 /// TODO: headers
 pub(crate) struct Request {
 	pub(crate) method: Method,
-	pub(crate) path: String,
 	pub(crate) options: Vec<String>,
+	pub(crate) path: String,
 }
 
 impl Request {
