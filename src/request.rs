@@ -24,7 +24,11 @@ impl Request {
 
 		let mut parts = request_line.split_whitespace();
 		let method = Method::new(parts.next().expect("should be a method"));
-		let mut path_and_options: Vec<&str> = parts.next().expect("should have a path (and maybe options)").split('?').collect();
+		let mut path_and_options: Vec<&str> = parts
+			.next()
+			.expect("should have a path (and maybe options)")
+			.split('?')
+			.collect();
 		let path = format!(".{}", path_and_options[0]);
 		let mut options = Vec::new();
 
