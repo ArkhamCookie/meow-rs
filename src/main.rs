@@ -1,11 +1,12 @@
-use std::io::{BufRead, BufReader, Write};
+use std::io::Write;
 use std::net::{TcpListener, TcpStream};
 
-use crate::handlers::Request;
+use crate::fetch::Fetch;
+use crate::request::Request;
 use crate::threads::ThreadPool;
-use crate::types::Method;
 
-mod handlers;
+mod fetch;
+mod request;
 mod threads;
 mod types;
 
@@ -13,15 +14,10 @@ const IP: &str = "0.0.0.0";
 const PORT: &str = "7878";
 
 fn handle_connection(mut stream: TcpStream) {
-	let buf_reader = BufReader::new(&stream);
-	let request_line = buf_reader.lines().next().unwrap().unwrap();
+	let request = Request::new(&stream);
 
-	let mut parts = request_line.split_whitespace();
-	let method = Method::new(parts.next().unwrap());
-	let path = format!(".{}", parts.next().unwrap());
-
-	let request = Request::new(method, path);
-	let response = Request::fetch(request).unwrap();
+	let fetch = Fetch::new(request.method, request.path);
+	let response = Fetch::fetch(fetch).unwrap();
 
 	stream.write_all(response.as_bytes()).unwrap();
 }

@@ -3,13 +3,13 @@ use std::io;
 
 use crate::types::Method;
 
-pub(crate) struct Request {
+pub(crate) struct Fetch {
 	pub(crate) method: Method,
 	pub(crate) path: String,
 }
 
-impl Request {
-	/// Create a new `Request`
+impl Fetch {
+	/// Create a new `Fetch`
 	pub(crate) fn new(method: Method, path: String) -> Self {
 		Self {
 			method,
@@ -114,7 +114,7 @@ impl Request {
 		return Err(io::Error::new(io::ErrorKind::Other, "error"));
 	}
 
-	/// Fetch a path using `Request`'s `Method`
+	/// Fetch a path using `Fetch`'s `Method`
 	pub(crate) fn fetch(self) -> Result<String, io::Error> {
 		match self.method {
 			Method::GET => self.get(),
