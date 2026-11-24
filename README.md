@@ -49,7 +49,7 @@ This has the added effect of making it [simpler](#be-simple) and more auditable.
 
 ### Resources Used
 
-- [The Rust Programming Language — Chapter 21](https://doc.rust-lang.org/stable/book/ch21-00-final-project-a-web-server.html)
+- [The Rust Programming Language — Chapter 21](https://doc.rust-lang.org/stable/book/ch21-00-final-project-a-web-server.html) — For the base start of the server
 
 ## Testing Libraries
 
