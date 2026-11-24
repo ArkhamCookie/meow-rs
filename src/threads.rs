@@ -24,6 +24,8 @@ impl Worker {
 						println!("[INFO]: Worker {} got a job; executing...", id);
 
 						job();
+
+						println!("[INFO]: Worker {} done with job", id);
 					}
 					Err(_) => {
 						println!("[WARNING]: Worker {} disconnected; shutting down...", id);
