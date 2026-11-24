@@ -20,10 +20,7 @@ impl Request {
 		let mut first_line = String::new();
 		let _ = buf_reader.read_line(&mut first_line);
 
-		let request_line = first_line
-			.lines()
-			.next()
-			.expect("should be a request line");
+		let request_line = first_line.lines().next().expect("should be a request line");
 
 		let mut request_parts = request_line.split_whitespace();
 		let method = Method::new(request_parts.next().expect("should be a method"));
