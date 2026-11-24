@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::io::{BufRead, BufReader};
 use std::net::TcpStream;
 
@@ -7,6 +8,7 @@ use crate::types::Method;
 ///
 /// TODO: headers
 pub(crate) struct Request {
+	pub(crate) headers: HashMap<String, String>,
 	pub(crate) method: Method,
 	pub(crate) options: Vec<String>,
 	pub(crate) path: String,
@@ -41,7 +43,29 @@ impl Request {
 			}
 		}
 
+		let mut lines = Vec::new();
+		loop {
+			let mut line = String::new();
+			let _ = buf_reader.read_line(&mut line);
+
+			if line == "\r\n" {
+				break;
+			}
+
+			lines.push(line);
+		}
+
+		let mut headers = HashMap::new();
+
+		for line in lines {
+			if let Some((key, value)) = line.split_once(": ") {
+				let clean_value = value.replace("\r\n", "");
+				headers.insert(key.to_string(), clean_value);
+			}
+		}
+
 		Self {
+			headers,
 			method,
 			path,
 			options,
