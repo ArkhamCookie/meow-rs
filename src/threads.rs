@@ -21,12 +21,12 @@ impl Worker {
 
 				match message {
 					Ok(job) => {
-						println!("Worker {} got a job; executing...", id);
+						println!("[INFO]: Worker {} got a job; executing...", id);
 
 						job();
 					}
 					Err(_) => {
-						println!("Worker {} disconnected; shutting down...", id);
+						println!("[WARNING]: Worker {} disconnected; shutting down...", id);
 
 						break;
 					}
