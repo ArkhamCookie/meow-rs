@@ -11,6 +11,7 @@ impl Method {
 		match method {
 			"GET" => Self::GET,
 			_ => {
+				dbg!(method);
 				todo!("handle all types of requests")
 			}
 		}
