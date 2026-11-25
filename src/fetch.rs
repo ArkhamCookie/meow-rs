@@ -81,8 +81,8 @@ impl Fetch {
 				}
 				_ => {
 					file_type = Some("text/html");
-					eprintln!("[ERROR] unknown path {}", &path);
-					fs::read_to_string("./web/html/500.html")
+					eprintln!("[WARNING] unknown path {}", &path);
+					fs::read_to_string("./web/html/404.html")
 				}
 			};
 
