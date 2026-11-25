@@ -55,4 +55,4 @@ This has the added effect of making it [simpler](#be-simple) and more auditable.
 ## Testing Libraries
 
 - [httpmock](https://httpmock.rs/)
-  - [reqwest](https://docs.rs/reqwest/latest/reqwest/)
+  - [reqwest](https://docs.rs/reqwest/)
