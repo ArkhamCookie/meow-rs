@@ -90,7 +90,7 @@ impl Fetch {
 	}
 
 	fn get_html(self) -> Result<Response, io::Error> {
-		let mut path = self.path;
+		let path = &self.path;
 		let status_line = String::from("HTTP/1.1 200 Ok");
 		let file_type = "text/html";
 
@@ -98,7 +98,7 @@ impl Fetch {
 
 		// Try to find html file with full path if not found
 		if contents.is_err() {
-			path = format!("./web/html/{}", path);
+			let path = format!("./web/html/{}", path);
 
 			contents = fs::read_to_string(&path)
 		}
