@@ -23,7 +23,7 @@ impl Fetch {
 		}
 	}
 
-	fn fetch_html(self) -> Result<Response, io::Error> {
+	fn get_html(self) -> Result<Response, io::Error> {
 		let mut path = self.path;
 		let status_line = String::from("HTTP/1.1 200 Ok");
 		let file_type = "text/html";
@@ -120,7 +120,7 @@ impl Fetch {
 		} else if path.ends_with(".js") {
 			file_type = Some("application/javascript")
 		} else if path.ends_with(".html") {
-			return self.fetch_html()
+			return self.get_html()
 		}
 
 		if file_type.is_some() {
