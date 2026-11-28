@@ -124,6 +124,10 @@ impl Fetch {
 					let version = env!("CARGO_PKG_VERSION");
 					Ok(format!("{{\"version\": \"{}\"}}", version))
 				}
+				"./random" => {
+					file_type = Some("text/html");
+					fs::read_to_string("./web/random.html")
+				}
 				_ => {
 					file_type = Some("text/html");
 					eprintln!("[WARNING] unknown path {}", &path);
@@ -156,8 +160,6 @@ impl Fetch {
 				content_text: Some(content_text),
 			});
 		}
-
-		println!("binary file: {}", &path);
 
 		return self.get_binary();
 	}
