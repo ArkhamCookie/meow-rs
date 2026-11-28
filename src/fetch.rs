@@ -107,7 +107,7 @@ impl Fetch {
 			eprintln!("[ERROR]: Issue getting {} file", &path);
 			eprintln!("[ERROR]: {}", &contents.as_ref().unwrap_err());
 
-			return Err(contents.unwrap_err());
+			return Ok(self.get_404());
 		}
 
 		let contents = contents.unwrap();
