@@ -8,6 +8,12 @@ pub(crate) struct Fetch {
 	pub(crate) path: String,
 }
 
+pub(crate) struct Response {
+	pub(crate) status_line: String,
+	pub(crate) content_binary: Option<Vec<u8>>,
+	pub(crate) content_text: Option<String>,
+}
+
 impl Fetch {
 	/// Create a new `Fetch`
 	pub(crate) fn new(method: Method, path: String) -> Self {
@@ -17,14 +23,48 @@ impl Fetch {
 		}
 	}
 
-	/// Returns `response` or `Error` as `Result`
+	fn get_binary(self) -> Result<Response, io::Error> {
+		let path = self.path;
+		let mut status_line = String::from("HTTP/1.1 200 OK");
+		let mut file_type = None;
+
+		if path.ends_with(".png") {
+			file_type = Some("image/png")
+		} else if path.ends_with(".jpg") {
+			file_type = Some("image/jpg")
+		} else if path.ends_with(".ico") {
+			file_type = Some("image/x-icon")
+		}
+
+		if file_type.is_none() {
+			status_line = String::from("500 INTERAL SERVER ERROR");
+
+			return Ok(Response {
+				status_line,
+				content_binary: None,
+				content_text: None,
+			});
+		}
+
+		let content_binary = fs::read(path);
+
+		if content_binary.is_err() {
+			return Err(content_binary.unwrap_err());
+		}
+
+		Ok(Response {
+			status_line: status_line,
+			content_binary: Some(content_binary.unwrap()),
+			content_text: None,
+		})
+	}
+
+	/// Returns `Response` or `Error` as `Result`
 	///
 	/// TODO: Better docs
-	fn get(self) -> Result<String, io::Error> {
-		let path = self.path;
-
-		let mut status_line = "HTTP/1.1 200 OK";
-
+	fn get(self) -> Result<Response, io::Error> {
+		let path = &self.path;
+		let mut status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
 
 		if path.ends_with(".css") {
@@ -42,18 +82,23 @@ impl Fetch {
 				eprintln!("[ERROR]: Issue getting {} file", &path);
 				eprintln!("[ERROR]: {}", &contents.as_ref().unwrap_err());
 
-				return contents;
+				return Err(contents.unwrap_err());
 			};
 
 			let contents = contents.unwrap();
-
-			return Ok(format!(
+			let content_text = format!(
 				"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
 				status_line,
 				contents.len(),
 				file_type.unwrap(),
 				contents
-			));
+			);
+
+			return Ok(Response {
+				status_line: status_line,
+				content_binary: None,
+				content_text: Some(content_text),
+			});
 		}
 
 		// Check if file is binary we plan to handle
@@ -91,31 +136,34 @@ impl Fetch {
 				Err(error) => {
 					eprintln!("[ERROR]: Issue getting {} file", &path);
 					eprintln!("[ERROR]: {}", error);
-					status_line = "500 INTERAL SERVER ERROR";
+					status_line = String::from("500 INTERAL SERVER ERROR");
 					fs::read_to_string("./web/html/500.html")
 						.expect("should be able to find and read default error (500) page")
 				}
 			};
 
-			return Ok(format!(
+			let content_text = format!(
 				"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
 				status_line,
 				contents.len(),
 				file_type.unwrap(),
 				contents
-			));
+			);
+
+			return Ok(Response {
+				status_line: String::from(status_line),
+				content_binary: None,
+				content_text: Some(content_text),
+			});
 		}
 
-		// TODO: Handle binary files...
-		println!("not handling {} (yet)...", &path);
-		return Ok(String::new());
+		println!("binary file: {}", &path);
 
-		// TODO: Make Err better
-		return Err(io::Error::new(io::ErrorKind::Other, "error"));
+		return self.get_binary();
 	}
 
 	/// Fetch a path using `Fetch`'s `Method`
-	pub(crate) fn fetch(self) -> Result<String, io::Error> {
+	pub(crate) fn fetch(self) -> Result<Response, io::Error> {
 		match self.method {
 			Method::GET => self.get(),
 		}
