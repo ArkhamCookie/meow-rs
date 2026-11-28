@@ -30,7 +30,7 @@ impl Fetch {
 
 		let mut contents = fs::read_to_string(&path);
 
-		// Try to find html file with full path
+		// Try to find html file with full path if not found
 		if contents.is_err() {
 			path = format!("./web/html/{}", path);
 
