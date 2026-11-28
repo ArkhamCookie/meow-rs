@@ -28,6 +28,16 @@ impl Fetch {
 		let mut status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
 
+		if path.as_str() == "./favicon.ico" {
+			let binary = fs::read("./web/static/favicon.ico").unwrap();
+
+			return Ok(Response {
+				status_line,
+				content_binary: Some(binary),
+				content_text: None,
+			})
+		}
+
 		if path.ends_with(".png") {
 			file_type = Some("image/png")
 		} else if path.ends_with(".jpg") {
