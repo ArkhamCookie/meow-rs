@@ -23,7 +23,7 @@ impl Fetch {
 		}
 	}
 
-	fn get_404() -> Response {
+	fn get_404(self) -> Response {
 		let status_line = String::from("HTTP/1.1 200 OK");
 		let file_type = "text/html";
 		let contents = fs::read_to_string("./web/html/404.html")
