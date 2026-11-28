@@ -23,6 +23,26 @@ impl Fetch {
 		}
 	}
 
+	fn get_404() -> Response {
+		let status_line = String::from("HTTP/1.1 200 OK");
+		let file_type = "text/html";
+		let contents = fs::read_to_string("./web/html/404.html")
+			.expect("should be able to find and read 404 page");
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			file_type,
+			contents
+		);
+
+		Response {
+			status_line,
+			content_binary: None,
+			content_text: Some(content_text),
+		}
+	}
+
 	fn get_binary(self) -> Result<Response, io::Error> {
 		let path = self.path;
 		let mut status_line = String::from("HTTP/1.1 200 OK");
@@ -35,7 +55,7 @@ impl Fetch {
 				status_line,
 				content_binary: Some(binary),
 				content_text: None,
-			})
+			});
 		}
 
 		if path.ends_with(".png") {
@@ -120,7 +140,7 @@ impl Fetch {
 		} else if path.ends_with(".js") {
 			file_type = Some("application/javascript")
 		} else if path.ends_with(".html") {
-			return self.get_html()
+			return self.get_html();
 		}
 
 		if file_type.is_some() {
