@@ -157,8 +157,6 @@ impl Fetch {
 			});
 		}
 
-		println!("binary file: {}", &path);
-
 		return self.get_binary();
 	}
 
