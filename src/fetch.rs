@@ -23,6 +23,44 @@ impl Fetch {
 		}
 	}
 
+	fn fetch_html(self) -> Result<Response, io::Error> {
+		let mut path = self.path;
+		let status_line = String::from("HTTP/1.1 200 Ok");
+		let file_type = "text/html";
+
+		let mut contents = fs::read_to_string(&path);
+
+		// Try to find html file with full path
+		if contents.is_err() {
+			path = format!("./web/html/{}", path);
+
+			contents = fs::read_to_string(&path)
+		}
+
+		if contents.is_err() {
+			eprintln!("[ERROR]: Issue getting {} file", &path);
+			eprintln!("[ERROR]: {}", &contents.as_ref().unwrap_err());
+
+			return Err(contents.unwrap_err());
+		}
+
+		let contents = contents.unwrap();
+
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			file_type,
+			contents
+		);
+
+		Ok(Response {
+			status_line,
+			content_binary: None,
+			content_text: Some(content_text),
+		})
+	}
+
 	fn get_binary(self) -> Result<Response, io::Error> {
 		let path = self.path;
 		let mut status_line = String::from("HTTP/1.1 200 OK");
@@ -82,7 +120,7 @@ impl Fetch {
 		} else if path.ends_with(".js") {
 			file_type = Some("application/javascript")
 		} else if path.ends_with(".html") {
-			file_type = Some("text/html")
+			return self.fetch_html()
 		}
 
 		if file_type.is_some() {
