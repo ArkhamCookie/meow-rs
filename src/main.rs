@@ -1,4 +1,4 @@
-use std::io::Write;
+use std::io::{self, Write};
 use std::net::{TcpListener, TcpStream};
 
 use crate::fetch::Fetch;
@@ -13,13 +13,21 @@ mod types;
 const IP: &str = "0.0.0.0";
 const PORT: &str = "7878";
 
-fn handle_connection(mut stream: TcpStream) {
+fn handle_connection(mut stream: TcpStream) -> Result<(), io::Error> {
 	let request = Request::new(&stream);
 
 	let fetch = Fetch::new(request.method, request.path);
 	let response = Fetch::fetch(fetch).unwrap();
 
-	stream.write_all(response.as_bytes()).unwrap();
+	if response.content_text.is_none() {
+		if response.content_binary.is_none() {
+			return stream.write_all(response.status_line.as_bytes());
+		}
+
+		return stream.write_all(response.content_binary.unwrap().as_ref());
+	}
+
+	stream.write_all(response.content_text.unwrap().as_bytes())
 }
 
 fn main() {
@@ -33,7 +41,11 @@ fn main() {
 		let stream = stream.unwrap();
 
 		pool.execute(|| {
-			handle_connection(stream);
+			let connection = handle_connection(stream);
+
+			if connection.is_err() {
+				eprintln!("[ERROR]: Issue getting data from connection");
+			}
 		});
 	}
 
