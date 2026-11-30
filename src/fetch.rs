@@ -108,7 +108,7 @@ impl Fetch {
 
 			match error.kind() {
 				io::ErrorKind::NotFound => {
-					eprintln!("[WARNING]: 404 {}", path);
+					eprintln!("[WARNING]: 404 `{}`", path);
 					return Ok(self.get_404());
 				},
 				_ => {},
