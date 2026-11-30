@@ -104,8 +104,18 @@ impl Fetch {
 		}
 
 		if contents.is_err() {
+			let error = contents.unwrap_err();
+
+			match error.kind() {
+				io::ErrorKind::NotFound => {
+					eprintln!("[WARNING]: 404");
+					return Ok(self.get_404());
+				},
+				_ => {},
+			}
+
 			eprintln!("[ERROR]: Issue getting {} file", &path);
-			eprintln!("[ERROR]: {}", &contents.as_ref().unwrap_err());
+			eprintln!("[ERROR]: {}", error);
 
 			return Ok(self.get_404());
 		}
