@@ -17,7 +17,7 @@ fn handle_connection(mut stream: TcpStream) -> Result<(), io::Error> {
 	let request = Request::new(&stream);
 
 	let fetch = Fetch::new(request.method, request.path);
-	let response = Fetch::fetch(fetch).unwrap();
+	let response = Fetch::fetch(&fetch).unwrap();
 
 	if response.content_text.is_none() {
 		if response.content_binary.is_none() {
