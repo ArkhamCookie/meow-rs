@@ -93,15 +93,18 @@ impl Fetch {
 
 		let content_binary = fs::read(path);
 
-		if content_binary.is_err() {
-			return Err(content_binary.unwrap_err());
+		match content_binary {
+			Ok(contents_binary) => {
+				return Ok(Response {
+					status_line,
+					content_binary: Some(contents_binary),
+					content_text: None,
+				});
+			}
+			Err(error) => {
+				return Err(error);
+			}
 		}
-
-		Ok(Response {
-			status_line: status_line,
-			content_binary: Some(content_binary.unwrap()),
-			content_text: None,
-		})
 	}
 
 	fn get_html(self) -> Result<Response, io::Error> {
