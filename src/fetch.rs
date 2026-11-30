@@ -193,9 +193,7 @@ impl Fetch {
 					Ok(format!("{{\"version\": \"{}\"}}", version))
 				}
 				_ => {
-					file_type = Some("text/html");
-					eprintln!("[WARNING]: unknown path {}", &path);
-					fs::read_to_string("./web/html/404.html")
+					return Ok(self.get_404())
 				}
 			};
 
