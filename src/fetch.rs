@@ -189,27 +189,37 @@ impl Fetch {
 		if file_type.is_some() {
 			let contents = fs::read_to_string(&path);
 
-			if contents.is_err() {
-				eprintln!("[ERROR]: Issue getting {} file", &path);
-				eprintln!("[ERROR]: {}", &contents.as_ref().unwrap_err());
+			match contents {
+				Ok(contents) => {
+					let content_text = format!(
+						"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+						status_line,
+						contents.len(),
+						file_type.unwrap(),
+						contents
+					);
 
-				return Err(contents.unwrap_err());
-			};
+					return Ok(Response {
+						status_line,
+						content_binary: None,
+						content_text: Some(content_text),
+					})
+				}
+				Err(error) => {
+					match error.kind() {
+						io::ErrorKind::NotFound => {
+							eprintln!("[WARNING]: 404 `{}`", path);
+							return Ok(self.get_404());
+						}
+						_ => {
+							eprintln!("[ERROR]: Issue getting `{}` file", path);
+							eprintln!("[ERROR]: {}", error);
 
-			let contents = contents.unwrap();
-			let content_text = format!(
-				"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
-				status_line,
-				contents.len(),
-				file_type.unwrap(),
-				contents
-			);
-
-			return Ok(Response {
-				status_line: status_line,
-				content_binary: None,
-				content_text: Some(content_text),
-			});
+							return Ok(self.get_500());
+						}
+					}
+				}
+			}
 		}
 
 		// Check if file is binary we plan to handle
