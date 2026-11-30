@@ -23,7 +23,7 @@ impl Fetch {
 		}
 	}
 
-	fn get_404(self) -> Response {
+	fn get_404(&self) -> Response {
 		let status_line = String::from("HTTP/1.1 200 OK");
 		let file_type = "text/html";
 		let contents = fs::read_to_string("./web/html/404.html")
@@ -43,7 +43,7 @@ impl Fetch {
 		}
 	}
 
-	fn get_500(self) -> Response {
+	fn get_500(&self) -> Response {
 		let status_line = String::from("HTTP/1.1 500 INTERAL SERVER ERROR");
 		let file_type = "text/html";
 		let contents = fs::read_to_string("./web/html/500.html")
@@ -63,9 +63,9 @@ impl Fetch {
 		}
 	}
 
-	fn get_binary(self) -> Result<Response, io::Error> {
-		let path = self.path;
-		let mut status_line = String::from("HTTP/1.1 200 OK");
+	fn get_binary(&self) -> Result<Response, io::Error> {
+		let path = &self.path;
+		let status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
 
 		if path.as_str() == "./favicon.ico" {
@@ -107,7 +107,7 @@ impl Fetch {
 		}
 	}
 
-	fn get_html(self) -> Result<Response, io::Error> {
+	fn get_html(&self) -> Result<Response, io::Error> {
 		let path = &self.path;
 		let status_line = String::from("HTTP/1.1 200 Ok");
 		let file_type = "text/html";
@@ -172,7 +172,7 @@ impl Fetch {
 	/// Returns `Response` or `Error` as `Result`
 	///
 	/// TODO: Better docs
-	fn get(self) -> Result<Response, io::Error> {
+	fn get(&self) -> Result<Response, io::Error> {
 		let path = &self.path;
 		let mut status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
@@ -267,7 +267,7 @@ impl Fetch {
 	}
 
 	/// Fetch a path using `Fetch`'s `Method`
-	pub(crate) fn fetch(self) -> Result<Response, io::Error> {
+	pub(crate) fn fetch(&self) -> Result<Response, io::Error> {
 		match self.method {
 			Method::GET => self.get(),
 		}
