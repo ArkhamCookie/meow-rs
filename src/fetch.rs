@@ -88,13 +88,7 @@ impl Fetch {
 		}
 
 		if file_type.is_none() {
-			status_line = String::from("500 INTERAL SERVER ERROR");
-
-			return Ok(Response {
-				status_line,
-				content_binary: None,
-				content_text: None,
-			});
+			return Ok(self.get_500());
 		}
 
 		let content_binary = fs::read(path);
