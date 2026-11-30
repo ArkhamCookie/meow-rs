@@ -8,6 +8,7 @@ pub(crate) struct Fetch {
 	pub(crate) path: String,
 }
 
+#[derive(Clone)]
 pub(crate) struct Response {
 	pub(crate) status_line: String,
 	pub(crate) content_binary: Option<Vec<u8>>,
@@ -23,19 +24,60 @@ impl Fetch {
 		}
 	}
 
-	fn get_binary(self) -> Result<Response, io::Error> {
-		let path = self.path;
-		let mut status_line = String::from("HTTP/1.1 200 OK");
+	fn get_404(&self) -> Response {
+		let status_line = String::from("HTTP/1.1 200 OK");
+		let file_type = "text/html";
+		let contents = fs::read_to_string("./web/html/404.html")
+			.expect("should be able to find and read 404 page");
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			file_type,
+			contents
+		);
+
+		Response {
+			status_line,
+			content_binary: None,
+			content_text: Some(content_text),
+		}
+	}
+
+	fn get_500(&self) -> Response {
+		let status_line = String::from("HTTP/1.1 500 INTERAL SERVER ERROR");
+		let file_type = "text/html";
+		let contents = fs::read_to_string("./web/html/500.html")
+			.expect("should be able to find and read 500 page");
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			file_type,
+			contents
+		);
+
+		Response {
+			status_line,
+			content_binary: None,
+			content_text: Some(content_text),
+		}
+	}
+
+	fn get_binary(&self) -> Result<Response, io::Error> {
+		let path = &self.path;
+		let status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
 
 		if path.as_str() == "./favicon.ico" {
-			let binary = fs::read("./web/static/favicon.ico").unwrap();
+			let binary = fs::read("./web/static/favicon.ico")
+				.expect("should be able to find and get favicon");
 
 			return Ok(Response {
 				status_line,
 				content_binary: Some(binary),
 				content_text: None,
-			})
+			});
 		}
 
 		if path.ends_with(".png") {
@@ -47,70 +89,91 @@ impl Fetch {
 		}
 
 		if file_type.is_none() {
-			status_line = String::from("500 INTERAL SERVER ERROR");
-
-			return Ok(Response {
-				status_line,
-				content_binary: None,
-				content_text: None,
-			});
+			return Ok(self.get_500());
 		}
 
 		let content_binary = fs::read(path);
 
-		if content_binary.is_err() {
-			return Err(content_binary.unwrap_err());
+		match content_binary {
+			Ok(contents_binary) => {
+				return Ok(Response {
+					status_line,
+					content_binary: Some(contents_binary),
+					content_text: None,
+				});
+			}
+			Err(error) => {
+				return Err(error);
+			}
 		}
-
-		Ok(Response {
-			status_line: status_line,
-			content_binary: Some(content_binary.unwrap()),
-			content_text: None,
-		})
 	}
 
-	fn get_html(self) -> Result<Response, io::Error> {
-		let mut path = self.path;
+	fn get_html(&self) -> Result<Response, io::Error> {
+		let path = &self.path;
 		let status_line = String::from("HTTP/1.1 200 Ok");
 		let file_type = "text/html";
 
-		let mut contents = fs::read_to_string(&path);
+		let contents = fs::read_to_string(&path);
 
-		// Try to find html file with full path if not found
-		if contents.is_err() {
-			path = format!("./web/html/{}", path);
+		match contents {
+			Ok(contents) => {
+				let content_text = format!(
+					"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+					status_line,
+					contents.len(),
+					file_type,
+					contents
+				);
 
-			contents = fs::read_to_string(&path)
+				return Ok(Response {
+					status_line,
+					content_binary: None,
+					content_text: Some(content_text),
+				});
+			}
+			Err(error) => {
+				// Try to find html file with full path if not found
+				let full_path = format!("./web/html/{}", &path);
+				let full_path_contents = fs::read_to_string(full_path);
+
+				if full_path_contents.is_ok() {
+					let contents = full_path_contents.unwrap();
+
+					let content_text = format!(
+						"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+						status_line,
+						contents.len(),
+						file_type,
+						contents
+					);
+
+					return Ok(Response {
+						status_line,
+						content_binary: None,
+						content_text: Some(content_text),
+					});
+				}
+
+				match error.kind() {
+					io::ErrorKind::NotFound => {
+						eprintln!("[WARNING]: 404 `{}`", path);
+						return Ok(self.get_404());
+					}
+					_ => {
+						eprintln!("[ERROR]: Issue getting `{}` file", path);
+						eprintln!("[ERROR]: {}", error);
+
+						return Ok(self.get_500());
+					}
+				}
+			}
 		}
-
-		if contents.is_err() {
-			eprintln!("[ERROR]: Issue getting {} file", &path);
-			eprintln!("[ERROR]: {}", &contents.as_ref().unwrap_err());
-
-			return Err(contents.unwrap_err());
-		}
-
-		let contents = contents.unwrap();
-
-		let content_text = format!(
-			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
-			status_line,
-			contents.len(),
-			file_type,
-			contents
-		);
-
-		Ok(Response {
-			status_line,
-			content_binary: None,
-			content_text: Some(content_text),
-		})
 	}
 
 	/// Returns `Response` or `Error` as `Result`
 	///
 	/// TODO: Better docs
-	fn get(self) -> Result<Response, io::Error> {
+	fn get(&self) -> Result<Response, io::Error> {
 		let path = &self.path;
 		let mut status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
@@ -120,33 +183,43 @@ impl Fetch {
 		} else if path.ends_with(".js") {
 			file_type = Some("application/javascript")
 		} else if path.ends_with(".html") {
-			return self.get_html()
+			return self.get_html();
 		}
 
 		if file_type.is_some() {
 			let contents = fs::read_to_string(&path);
 
-			if contents.is_err() {
-				eprintln!("[ERROR]: Issue getting {} file", &path);
-				eprintln!("[ERROR]: {}", &contents.as_ref().unwrap_err());
+			match contents {
+				Ok(contents) => {
+					let content_text = format!(
+						"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+						status_line,
+						contents.len(),
+						file_type.unwrap(),
+						contents
+					);
 
-				return Err(contents.unwrap_err());
-			};
+					return Ok(Response {
+						status_line,
+						content_binary: None,
+						content_text: Some(content_text),
+					})
+				}
+				Err(error) => {
+					match error.kind() {
+						io::ErrorKind::NotFound => {
+							eprintln!("[WARNING]: 404 `{}`", path);
+							return Ok(self.get_404());
+						}
+						_ => {
+							eprintln!("[ERROR]: Issue getting `{}` file", path);
+							eprintln!("[ERROR]: {}", error);
 
-			let contents = contents.unwrap();
-			let content_text = format!(
-				"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
-				status_line,
-				contents.len(),
-				file_type.unwrap(),
-				contents
-			);
-
-			return Ok(Response {
-				status_line: status_line,
-				content_binary: None,
-				content_text: Some(content_text),
-			});
+							return Ok(self.get_500());
+						}
+					}
+				}
+			}
 		}
 
 		// Check if file is binary we plan to handle
@@ -172,11 +245,7 @@ impl Fetch {
 					let version = env!("CARGO_PKG_VERSION");
 					Ok(format!("{{\"version\": \"{}\"}}", version))
 				}
-				_ => {
-					file_type = Some("text/html");
-					eprintln!("[WARNING]: unknown path {}", &path);
-					fs::read_to_string("./web/html/404.html")
-				}
+				_ => return Ok(self.get_404()),
 			};
 
 			let contents = match contents {
@@ -205,11 +274,31 @@ impl Fetch {
 			});
 		}
 
-		return self.get_binary();
+		let response = &self.get_binary();
+
+		match response {
+			Ok(response) => {
+				return Ok(response.clone());
+			}
+			Err(error) => {
+				match error.kind() {
+					io::ErrorKind::NotFound => {
+						eprintln!("[WARNING]: 404 `{}`", path);
+						return Ok(self.get_404());
+					}
+					_ => {
+						eprintln!("[ERROR]: Issue getting `{}` file", path);
+						eprintln!("[ERROR]: {}", error);
+
+						return Ok(self.get_500());
+					}
+				}
+			}
+		}
 	}
 
 	/// Fetch a path using `Fetch`'s `Method`
-	pub(crate) fn fetch(self) -> Result<Response, io::Error> {
+	pub(crate) fn fetch(&self) -> Result<Response, io::Error> {
 		match self.method {
 			Method::GET => self.get(),
 		}
