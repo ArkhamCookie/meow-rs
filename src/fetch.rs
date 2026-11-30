@@ -69,7 +69,8 @@ impl Fetch {
 		let mut file_type = None;
 
 		if path.as_str() == "./favicon.ico" {
-			let binary = fs::read("./web/static/favicon.ico").expect("should be able to find and get favicon");
+			let binary = fs::read("./web/static/favicon.ico")
+				.expect("should be able to find and get favicon");
 
 			return Ok(Response {
 				status_line,
@@ -131,7 +132,7 @@ impl Fetch {
 					content_binary: None,
 					content_text: Some(content_text),
 				});
-			},
+			}
 			Err(error) => {
 				// Try to find html file with full path if not found
 				let full_path = format!("./web/html/{}", &path);
@@ -152,7 +153,7 @@ impl Fetch {
 						status_line,
 						content_binary: None,
 						content_text: Some(content_text),
-					})
+					});
 				}
 
 				match error.kind() {
@@ -236,9 +237,7 @@ impl Fetch {
 					let version = env!("CARGO_PKG_VERSION");
 					Ok(format!("{{\"version\": \"{}\"}}", version))
 				}
-				_ => {
-					return Ok(self.get_404())
-				}
+				_ => return Ok(self.get_404()),
 			};
 
 			let contents = match contents {
