@@ -100,7 +100,7 @@ impl Fetch {
 		if contents.is_err() {
 			let path = format!("./web/html/{}", path);
 
-			contents = fs::read_to_string(&path)
+			contents = fs::read_to_string(&path);
 		}
 
 		if contents.is_err() {
@@ -108,7 +108,7 @@ impl Fetch {
 
 			match error.kind() {
 				io::ErrorKind::NotFound => {
-					eprintln!("[WARNING]: 404");
+					eprintln!("[WARNING]: 404 {}", path);
 					return Ok(self.get_404());
 				},
 				_ => {},
