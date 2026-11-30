@@ -49,7 +49,7 @@ impl Fetch {
 		let mut file_type = None;
 
 		if path.as_str() == "./favicon.ico" {
-			let binary = fs::read("./web/static/favicon.ico").unwrap();
+			let binary = fs::read("./web/static/favicon.ico").expect("should be able to find and get favicon");
 
 			return Ok(Response {
 				status_line,
