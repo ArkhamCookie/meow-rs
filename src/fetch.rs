@@ -114,47 +114,61 @@ impl Fetch {
 		let status_line = String::from("HTTP/1.1 200 Ok");
 		let file_type = "text/html";
 
-		let mut contents = fs::read_to_string(&path);
+		let contents = fs::read_to_string(&path);
 
-		// Try to find html file with full path if not found
-		if contents.is_err() {
-			let path = format!("./web/html/{}", path);
+		match contents {
+			Ok(contents) => {
+				let content_text = format!(
+					"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+					status_line,
+					contents.len(),
+					file_type,
+					contents
+				);
 
-			contents = fs::read_to_string(&path);
-		}
+				return Ok(Response {
+					status_line,
+					content_binary: None,
+					content_text: Some(content_text),
+				});
+			},
+			Err(error) => {
+				// Try to find html file with full path if not found
+				let full_path = format!("./web/html/{}", &path);
+				let full_path_contents = fs::read_to_string(full_path);
 
-		if contents.is_err() {
-			let error = contents.unwrap_err();
+				if full_path_contents.is_ok() {
+					let contents = full_path_contents.unwrap();
 
-			match error.kind() {
-				io::ErrorKind::NotFound => {
-					eprintln!("[WARNING]: 404 `{}`", path);
-					return Ok(self.get_404());
-				},
-				_ => {},
+					let content_text = format!(
+						"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+						status_line,
+						contents.len(),
+						file_type,
+						contents
+					);
+
+					return Ok(Response {
+						status_line,
+						content_binary: None,
+						content_text: Some(content_text),
+					})
+				}
+
+				match error.kind() {
+					io::ErrorKind::NotFound => {
+						eprintln!("[WARNING]: 404 `{}`", path);
+						return Ok(self.get_404());
+					}
+					_ => {
+						eprintln!("[ERROR]: Issue getting `{}` file", path);
+						eprintln!("[ERROR]: {}", error);
+
+						return Ok(self.get_500());
+					}
+				}
 			}
-
-			eprintln!("[ERROR]: Issue getting {} file", &path);
-			eprintln!("[ERROR]: {}", error);
-
-			return Ok(self.get_404());
 		}
-
-		let contents = contents.unwrap();
-
-		let content_text = format!(
-			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
-			status_line,
-			contents.len(),
-			file_type,
-			contents
-		);
-
-		Ok(Response {
-			status_line,
-			content_binary: None,
-			content_text: Some(content_text),
-		})
 	}
 
 	/// Returns `Response` or `Error` as `Result`
