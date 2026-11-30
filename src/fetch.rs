@@ -8,6 +8,7 @@ pub(crate) struct Fetch {
 	pub(crate) path: String,
 }
 
+#[derive(Clone)]
 pub(crate) struct Response {
 	pub(crate) status_line: String,
 	pub(crate) content_binary: Option<Vec<u8>>,
@@ -263,7 +264,27 @@ impl Fetch {
 			});
 		}
 
-		return self.get_binary();
+		let response = &self.get_binary();
+
+		match response {
+			Ok(response) => {
+				return Ok(response.clone());
+			}
+			Err(error) => {
+				match error.kind() {
+					io::ErrorKind::NotFound => {
+						eprintln!("[WARNING]: 404 `{}`", path);
+						return Ok(self.get_404());
+					}
+					_ => {
+						eprintln!("[ERROR]: Issue getting `{}` file", path);
+						eprintln!("[ERROR]: {}", error);
+
+						return Ok(self.get_500());
+					}
+				}
+			}
+		}
 	}
 
 	/// Fetch a path using `Fetch`'s `Method`
