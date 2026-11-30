@@ -43,6 +43,26 @@ impl Fetch {
 		}
 	}
 
+	fn get_500(self) -> Response {
+		let status_line = String::from("HTTP/1.1 500 INTERAL SERVER ERROR");
+		let file_type = "text/html";
+		let contents = fs::read_to_string("./web/html/500.html")
+			.expect("should be able to find and read 500 page");
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			file_type,
+			contents
+		);
+
+		Response {
+			status_line,
+			content_binary: None,
+			content_text: Some(content_text),
+		}
+	}
+
 	fn get_binary(self) -> Result<Response, io::Error> {
 		let path = self.path;
 		let mut status_line = String::from("HTTP/1.1 200 OK");
