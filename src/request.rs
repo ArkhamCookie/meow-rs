@@ -234,6 +234,53 @@ impl Request {
 		}
 	}
 
+	fn get_path(&self) -> Response {
+		let path = &self.path;
+		let mut status_line = String::from("HTTP/1.1 200 OK");
+		let file_type;
+
+		let contents = match path.as_str() {
+			// Homepage
+			"./" => {
+				file_type = "text/html";
+				fs::read_to_string("./web/html/home.html")
+			}
+			// Version JSON
+			"./version" => {
+				file_type = "application/json";
+
+				let version = env!("CARGO_PKG_VERSION");
+				Ok(format!("{{\"version\": \"{}\"}}", version))
+			}
+			_ => return self.get_404(),
+		};
+
+		let contents = match contents {
+			Ok(contents) => contents,
+			Err(error) => {
+				eprintln!("[ERROR]: Issue getting {} file", &path);
+				eprintln!("[ERROR]: {}", error);
+				status_line = String::from("500 INTERAL SERVER ERROR");
+				fs::read_to_string("./web/html/500.html")
+					.expect("should be able to find and read default error (500) page")
+			}
+		};
+
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			file_type,
+			contents
+		);
+
+		Response {
+			status_line,
+			content_binary: None,
+			content_text: Some(content_text),
+		}
+	}
+
 	/// Returns `Response` or `Error` as `Result`
 	///
 	/// TODO: Better docs
@@ -294,46 +341,7 @@ impl Request {
 		}
 
 		if file_type.is_none() {
-			let contents = match path.as_str() {
-				// Homepage
-				"./" => {
-					file_type = Some("text/html");
-					fs::read_to_string("./web/html/home.html")
-				}
-				// Version JSON
-				"./version" => {
-					file_type = Some("application/json");
-
-					let version = env!("CARGO_PKG_VERSION");
-					Ok(format!("{{\"version\": \"{}\"}}", version))
-				}
-				_ => return Ok(self.get_404()),
-			};
-
-			let contents = match contents {
-				Ok(contents) => contents,
-				Err(error) => {
-					eprintln!("[ERROR]: Issue getting {} file", &path);
-					eprintln!("[ERROR]: {}", error);
-					status_line = String::from("500 INTERAL SERVER ERROR");
-					fs::read_to_string("./web/html/500.html")
-						.expect("should be able to find and read default error (500) page")
-				}
-			};
-
-			let content_text = format!(
-				"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
-				status_line,
-				contents.len(),
-				file_type.unwrap(),
-				contents
-			);
-
-			return Ok(Response {
-				status_line: String::from(status_line),
-				content_binary: None,
-				content_text: Some(content_text),
-			});
+			return Ok(self.get_path());
 		}
 
 		let response = &self.get_binary();
