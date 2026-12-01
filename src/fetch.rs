@@ -25,7 +25,7 @@ impl Fetch {
 	}
 
 	fn get_404(&self) -> Response {
-		let status_line = String::from("HTTP/1.1 200 OK");
+		let status_line = String::from("HTTP/1.1 404 Not Found");
 		let file_type = "text/html";
 		let contents = fs::read_to_string("./web/html/404.html")
 			.expect("should be able to find and read 404 page");
@@ -45,7 +45,7 @@ impl Fetch {
 	}
 
 	fn get_500(&self) -> Response {
-		let status_line = String::from("HTTP/1.1 500 INTERAL SERVER ERROR");
+		let status_line = String::from("HTTP/1.1 500 Internal Server Error");
 		let file_type = "text/html";
 		let contents = fs::read_to_string("./web/html/500.html")
 			.expect("should be able to find and read 500 page");
@@ -66,7 +66,7 @@ impl Fetch {
 
 	fn get_binary(&self) -> Result<Response, io::Error> {
 		let path = &self.path;
-		let status_line = String::from("HTTP/1.1 200 OK");
+		let mut status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
 
 		if path.as_str() == "./favicon.ico" {
@@ -103,7 +103,25 @@ impl Fetch {
 				});
 			}
 			Err(error) => {
-				return Err(error);
+				match error.kind() {
+					io::ErrorKind::NotFound => {
+						eprintln!("[WARNING]: 404 `{}`", path);
+
+						status_line = String::from("HTTP/1.1 404 Not Found");
+					}
+					_ => {
+						eprintln!("[ERROR]: Issue getting `{}` file", path);
+						eprintln!("[ERROR]: {}", error);
+
+						status_line = String::from("HTTP/1.1 500 Internal Server Error");
+					}
+				}
+
+				return Ok(Response {
+					status_line,
+					content_binary: None,
+					content_text: None,
+				});
 			}
 		}
 	}
@@ -203,22 +221,20 @@ impl Fetch {
 						status_line,
 						content_binary: None,
 						content_text: Some(content_text),
-					})
+					});
 				}
-				Err(error) => {
-					match error.kind() {
-						io::ErrorKind::NotFound => {
-							eprintln!("[WARNING]: 404 `{}`", path);
-							return Ok(self.get_404());
-						}
-						_ => {
-							eprintln!("[ERROR]: Issue getting `{}` file", path);
-							eprintln!("[ERROR]: {}", error);
-
-							return Ok(self.get_500());
-						}
+				Err(error) => match error.kind() {
+					io::ErrorKind::NotFound => {
+						eprintln!("[WARNING]: 404 `{}`", path);
+						return Ok(self.get_404());
 					}
-				}
+					_ => {
+						eprintln!("[ERROR]: Issue getting `{}` file", path);
+						eprintln!("[ERROR]: {}", error);
+
+						return Ok(self.get_500());
+					}
+				},
 			}
 		}
 
@@ -280,20 +296,18 @@ impl Fetch {
 			Ok(response) => {
 				return Ok(response.clone());
 			}
-			Err(error) => {
-				match error.kind() {
-					io::ErrorKind::NotFound => {
-						eprintln!("[WARNING]: 404 `{}`", path);
-						return Ok(self.get_404());
-					}
-					_ => {
-						eprintln!("[ERROR]: Issue getting `{}` file", path);
-						eprintln!("[ERROR]: {}", error);
-
-						return Ok(self.get_500());
-					}
+			Err(error) => match error.kind() {
+				io::ErrorKind::NotFound => {
+					eprintln!("[WARNING]: 404 `{}`", path);
+					return Ok(self.get_404());
 				}
-			}
+				_ => {
+					eprintln!("[ERROR]: Issue getting `{}` file", path);
+					eprintln!("[ERROR]: {}", error);
+
+					return Ok(self.get_500());
+				}
+			},
 		}
 	}
 
