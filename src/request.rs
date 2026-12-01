@@ -286,7 +286,7 @@ impl Request {
 	/// TODO: Better docs
 	fn get(&self) -> Result<Response, io::Error> {
 		let path = &self.path;
-		let mut status_line = String::from("HTTP/1.1 200 OK");
+		let status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
 
 		if path.ends_with(".css") {
