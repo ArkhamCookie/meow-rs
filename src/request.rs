@@ -11,7 +11,7 @@ use crate::types::{Method, Response};
 pub(crate) struct Request {
 	pub(crate) headers: HashMap<String, String>,
 	pub(crate) method: Method,
-	pub(crate) options: Vec<String>,
+	pub(crate) options: HashMap<String, String>,
 	pub(crate) path: String,
 }
 
@@ -31,13 +31,14 @@ impl Request {
 			.split('?')
 			.collect();
 		let path = format!(".{}", path_and_options[0]);
-		let mut options = Vec::new();
-
+		let mut options = HashMap::new();
 		if path_and_options.len() > 1 {
 			path_and_options.remove(0);
 
 			for option in path_and_options {
-				options.push(option.to_string());
+				if let Some((key, value)) = option.split_once('=') {
+					options.insert(key.to_string(), value.to_string());
+				}
 			}
 		}
 
