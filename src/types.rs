@@ -5,6 +5,13 @@ pub(crate) enum Method {
 	GET,
 }
 
+#[derive(Clone)]
+pub(crate) struct Response {
+	pub(crate) status_line: String,
+	pub(crate) content_binary: Option<Vec<u8>>,
+	pub(crate) content_text: Option<String>,
+}
+
 impl Method {
 	/// Parse and create a `Method` from `&str`
 	pub(crate) fn new(method: &str) -> Self {

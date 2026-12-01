@@ -1,11 +1,9 @@
 use std::io::{self, Write};
 use std::net::{TcpListener, TcpStream};
 
-use crate::fetch::Fetch;
 use crate::request::Request;
 use crate::threads::ThreadPool;
 
-mod fetch;
 mod request;
 mod threads;
 mod types;
@@ -15,9 +13,7 @@ const PORT: &str = "7878";
 
 fn handle_connection(mut stream: TcpStream) -> Result<(), io::Error> {
 	let request = Request::new(&stream);
-
-	let fetch = Fetch::new(request.method, request.path);
-	let response = Fetch::fetch(&fetch).unwrap();
+	let response = Request::fetch(&request).unwrap();
 
 	if response.content_text.is_none() {
 		if response.content_binary.is_none() {
