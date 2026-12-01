@@ -221,22 +221,20 @@ impl Fetch {
 						status_line,
 						content_binary: None,
 						content_text: Some(content_text),
-					})
+					});
 				}
-				Err(error) => {
-					match error.kind() {
-						io::ErrorKind::NotFound => {
-							eprintln!("[WARNING]: 404 `{}`", path);
-							return Ok(self.get_404());
-						}
-						_ => {
-							eprintln!("[ERROR]: Issue getting `{}` file", path);
-							eprintln!("[ERROR]: {}", error);
-
-							return Ok(self.get_500());
-						}
+				Err(error) => match error.kind() {
+					io::ErrorKind::NotFound => {
+						eprintln!("[WARNING]: 404 `{}`", path);
+						return Ok(self.get_404());
 					}
-				}
+					_ => {
+						eprintln!("[ERROR]: Issue getting `{}` file", path);
+						eprintln!("[ERROR]: {}", error);
+
+						return Ok(self.get_500());
+					}
+				},
 			}
 		}
 
@@ -298,20 +296,18 @@ impl Fetch {
 			Ok(response) => {
 				return Ok(response.clone());
 			}
-			Err(error) => {
-				match error.kind() {
-					io::ErrorKind::NotFound => {
-						eprintln!("[WARNING]: 404 `{}`", path);
-						return Ok(self.get_404());
-					}
-					_ => {
-						eprintln!("[ERROR]: Issue getting `{}` file", path);
-						eprintln!("[ERROR]: {}", error);
-
-						return Ok(self.get_500());
-					}
+			Err(error) => match error.kind() {
+				io::ErrorKind::NotFound => {
+					eprintln!("[WARNING]: 404 `{}`", path);
+					return Ok(self.get_404());
 				}
-			}
+				_ => {
+					eprintln!("[ERROR]: Issue getting `{}` file", path);
+					eprintln!("[ERROR]: {}", error);
+
+					return Ok(self.get_500());
+				}
+			},
 		}
 	}
 
