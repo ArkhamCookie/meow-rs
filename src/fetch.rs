@@ -66,7 +66,7 @@ impl Fetch {
 
 	fn get_binary(&self) -> Result<Response, io::Error> {
 		let path = &self.path;
-		let status_line = String::from("HTTP/1.1 200 OK");
+		let mut status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
 
 		if path.as_str() == "./favicon.ico" {
@@ -103,7 +103,25 @@ impl Fetch {
 				});
 			}
 			Err(error) => {
-				return Err(error);
+				match error.kind() {
+					io::ErrorKind::NotFound => {
+						eprintln!("[WARNING]: 404 `{}`", path);
+
+						status_line = String::from("HTTP/1.1 404 Not Found");
+					}
+					_ => {
+						eprintln!("[ERROR]: Issue getting `{}` file", path);
+						eprintln!("[ERROR]: {}", error);
+
+						status_line = String::from("HTTP/1.1 500 Internal Server Error");
+					}
+				}
+
+				return Ok(Response {
+					status_line,
+					content_binary: None,
+					content_text: None,
+				});
 			}
 		}
 	}
