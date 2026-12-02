@@ -255,12 +255,10 @@ impl Request {
 		// Handle unknown file type by giving default file type
 		if file_type.is_none() {
 			let contents = match path.as_str() {
-				// Homepage
 				"./" => {
 					file_type = Some("text/html");
 					fs::read_to_string("./web/html/home.html")
 				}
-				// Version JSON
 				"./version" => {
 					file_type = Some("application/json");
 
