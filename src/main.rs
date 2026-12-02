@@ -12,7 +12,7 @@ const IP: &str = "0.0.0.0";
 const PORT: &str = "7878";
 
 fn handle_connection(mut stream: TcpStream) -> Result<(), io::Error> {
-	let request = Request::new(&stream);
+	let request = Request::new_from_stream(&stream);
 	let response = Request::fetch(&request).unwrap();
 
 	if response.content_text.is_none() {

@@ -16,7 +16,16 @@ pub(crate) struct Request {
 }
 
 impl Request {
-	pub(crate) fn new(stream: &TcpStream) -> Self {
+	pub(crate) fn new() -> Self {
+		Self {
+			headers: HashMap::new(),
+			method: Method::GET,
+			options: HashMap::new(),
+			path: String::from("./"),
+		}
+	}
+
+	pub(crate) fn new_from_stream(stream: &TcpStream) -> Self {
 		let mut buf_reader = BufReader::new(stream);
 		let mut first_line = String::new();
 		let _ = buf_reader.read_line(&mut first_line);
