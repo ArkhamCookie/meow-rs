@@ -237,41 +237,88 @@ impl Request {
 
 	fn get_path(&self) -> Response {
 		let path = &self.path;
+		let headers = &self.headers;
 		let mut status_line = String::from("HTTP/1.1 200 OK");
-		let file_type;
+		let mut file_type = None;
 
-		let contents = match path.as_str() {
-			// Homepage
-			"./" => {
-				file_type = "text/html";
-				fs::read_to_string("./web/html/home.html")
+		if headers.contains_key("Content-Type") {
+			match headers["Content-Type"].as_str() {
+				"application/json" => file_type = Some("application/json"),
+				"text/html" => file_type = Some("text/html"),
+				_ => eprintln!(
+					"[WARNING]: Unknown header type: '{}'",
+					headers["Content-Type"]
+				),
 			}
-			// Version JSON
-			"./version" => {
-				file_type = "application/json";
+		}
 
-				let version = env!("CARGO_PKG_VERSION");
-				Ok(format!("{{\"version\": \"{}\"}}", version))
-			}
-			_ => return self.get_404(),
-		};
+		// Handle unknown file type by giving default file type
+		if file_type.is_none() {
+			let contents = match path.as_str() {
+				// Homepage
+				"./" => {
+					file_type = Some("text/html");
+					fs::read_to_string("./web/html/home.html")
+				}
+				// Version JSON
+				"./version" => {
+					file_type = Some("application/json");
 
-		let contents = match contents {
-			Ok(contents) => contents,
-			Err(error) => {
-				eprintln!("[ERROR]: Issue getting {} file", &path);
-				eprintln!("[ERROR]: {}", error);
-				status_line = String::from("500 INTERAL SERVER ERROR");
-				fs::read_to_string("./web/html/500.html")
-					.expect("should be able to find and read default error (500) page")
-			}
+					let version = env!("CARGO_PKG_VERSION");
+					Ok(format!("{{\"version\": \"{}\"}}", version))
+				}
+				_ => return self.get_404(),
+			};
+
+			let contents = match contents {
+				Ok(contents) => contents,
+				Err(error) => {
+					eprintln!("[ERROR]: Issue getting {} file", &path);
+					eprintln!("[ERROR]: {}", error);
+					status_line = String::from("500 INTERAL SERVER ERROR");
+					fs::read_to_string("./web/html/500.html")
+						.expect("should be able to find and read default error (500) page")
+				}
+			};
+
+			let content_text = format!(
+				"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+				status_line,
+				contents.len(),
+				file_type.expect("file_type should be defined by now"),
+				contents
+			);
+
+			return Response {
+				status_line,
+				content_binary: None,
+				content_text: Some(content_text),
+			};
+		}
+
+		let contents = match file_type.expect("should be defined by now") {
+			"application/json" => match path.as_str() {
+				"./version" => {
+					let version = env!("CARGO_PKG_VERSION");
+					format!("{{\"version\": \"{}\"}}", version)
+				}
+				_ => return self.get_404(),
+			},
+			"text/html" => match path.as_str() {
+				"./" => fs::read_to_string("./web/html/home.html")
+					.expect("should be able to find and read home page"),
+				_ => return self.get_404(),
+			},
+			_ => unreachable!(
+				"should be unreachable as unknown Content-Type would be defined as `None` earlier"
+			),
 		};
 
 		let content_text = format!(
 			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
 			status_line,
 			contents.len(),
-			file_type,
+			file_type.expect("should be defined by now"),
 			contents
 		);
 
