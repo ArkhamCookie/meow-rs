@@ -183,6 +183,68 @@ impl Request {
 		}
 	}
 
+	fn get_random_image(&self) -> Response {
+		let path = &self.path;
+		let mut status_line = String::from("HTTP/1.1 200 OK");
+		let mut file_type = None;
+
+		let files =
+			fs::read_dir("./web/static/images").expect("should be able to find image directory");
+		let mut images = Vec::new();
+
+		for file in files {
+			images.push(file);
+		}
+
+		let random = utils::random_range(images.len() as u64);
+		let image = images[random as usize]
+			.as_ref()
+			.expect("should be able to get image");
+		let image = image.file_name();
+		let image = image.to_str().expect("should be able to convert to str");
+
+		if image.ends_with(".png") {
+			file_type = Some("image/png");
+		} else if image.ends_with(".jpg") {
+			file_type = Some("image/jpg");
+		}
+
+		if file_type.is_none() {
+			return self.get_500();
+		}
+
+		let content_binary = fs::read(image);
+
+		match content_binary {
+			Ok(content_binary) => {
+				return Response {
+					status_line,
+					content_binary: Some(content_binary),
+					content_text: None,
+				};
+			}
+			Err(error) => match error.kind() {
+				io::ErrorKind::NotFound => {
+					eprintln!("[WARNING]: 404 `{}`", path);
+
+					status_line = String::from("HTTP/1.1 404 Not Found");
+				}
+				_ => {
+					eprintln!("[ERROR]: Issue getting `{}` file", path);
+					eprintln!("[ERROR]: {}", error);
+
+					status_line = String::from("HTTP/1.1 500 Internal Server Error");
+				}
+			},
+		};
+
+		Response {
+			status_line,
+			content_binary: None,
+			content_text: None,
+		}
+	}
+
 	fn get_html(&self) -> Result<Response, io::Error> {
 		let path = &self.path;
 		let status_line = String::from("HTTP/1.1 200 Ok");
