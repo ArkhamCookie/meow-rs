@@ -240,20 +240,18 @@ impl Request {
 					content_text: Some(content_text),
 				});
 			}
-			Err(error) => {
-				match error.kind() {
-					io::ErrorKind::NotFound => {
-						eprintln!("[WARNING]: 404 `{}`", path);
-						return Ok(self.get_404());
-					}
-					_ => {
-						eprintln!("[ERROR]: Issue getting `{}` file", path);
-						eprintln!("[ERROR]: {}", error);
-
-						return Ok(self.get_500());
-					}
+			Err(error) => match error.kind() {
+				io::ErrorKind::NotFound => {
+					eprintln!("[WARNING]: 404 `{}`", path);
+					return Ok(self.get_404());
 				}
-			}
+				_ => {
+					eprintln!("[ERROR]: Issue getting `{}` file", path);
+					eprintln!("[ERROR]: {}", error);
+
+					return Ok(self.get_500());
+				}
+			},
 		}
 	}
 
