@@ -1,8 +1,10 @@
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader};
+use std::fs;
+use std::io::{self, BufRead, BufReader};
 use std::net::TcpStream;
 
-use crate::types::Method;
+use crate::types::{Method, RandomImage, Response};
+use crate::utils;
 
 ///
 ///
@@ -10,12 +12,21 @@ use crate::types::Method;
 pub(crate) struct Request {
 	pub(crate) headers: HashMap<String, String>,
 	pub(crate) method: Method,
-	pub(crate) options: Vec<String>,
+	pub(crate) options: HashMap<String, String>,
 	pub(crate) path: String,
 }
 
 impl Request {
-	pub(crate) fn new(stream: &TcpStream) -> Self {
+	pub(crate) fn new() -> Self {
+		Self {
+			headers: HashMap::new(),
+			method: Method::GET,
+			options: HashMap::new(),
+			path: String::from("./"),
+		}
+	}
+
+	pub(crate) fn new_from_stream(stream: &TcpStream) -> Self {
 		let mut buf_reader = BufReader::new(stream);
 		let mut first_line = String::new();
 		let _ = buf_reader.read_line(&mut first_line);
@@ -30,13 +41,14 @@ impl Request {
 			.split('?')
 			.collect();
 		let path = format!(".{}", path_and_options[0]);
-		let mut options = Vec::new();
-
+		let mut options = HashMap::new();
 		if path_and_options.len() > 1 {
 			path_and_options.remove(0);
 
 			for option in path_and_options {
-				options.push(option.to_string());
+				if let Some((key, value)) = option.split_once('=') {
+					options.insert(key.to_string(), value.to_string());
+				}
 			}
 		}
 
@@ -66,6 +78,416 @@ impl Request {
 			method,
 			path,
 			options,
+		}
+	}
+
+	fn get_404(&self) -> Response {
+		let status_line = String::from("HTTP/1.1 404 Not Found");
+		let file_type = "text/html";
+		let contents = fs::read_to_string("./web/html/404.html")
+			.expect("should be able to find and read 404 page");
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			file_type,
+			contents
+		);
+
+		Response {
+			status_line,
+			content_binary: None,
+			content_text: Some(content_text),
+		}
+	}
+
+	pub(crate) fn get_500(&self) -> Response {
+		let status_line = String::from("HTTP/1.1 500 Internal Server Error");
+		let file_type = "text/html";
+		let contents = fs::read_to_string("./web/html/500.html")
+			.expect("should be able to find and read 500 page");
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			file_type,
+			contents
+		);
+
+		Response {
+			status_line,
+			content_binary: None,
+			content_text: Some(content_text),
+		}
+	}
+
+	fn get_binary(&self) -> Result<Response, io::Error> {
+		let mut path = self.path.clone();
+		let mut status_line = String::from("HTTP/1.1 200 OK");
+
+		if path.as_str() == "./favicon.ico" {
+			let binary = fs::read("./web/static/favicon.ico")
+				.expect("should be able to find and get favicon");
+
+			return Ok(Response {
+				status_line,
+				content_binary: Some(binary),
+				content_text: None,
+			});
+		}
+
+		if path.starts_with("./static") {
+			let replaced = path.replace("/static", "/web/static");
+			path = replaced;
+		}
+
+		let content_binary = fs::read(&path);
+
+		match content_binary {
+			Ok(contents_binary) => {
+				return Ok(Response {
+					status_line,
+					content_binary: Some(contents_binary),
+					content_text: None,
+				});
+			}
+			Err(error) => {
+				match error.kind() {
+					io::ErrorKind::NotFound => {
+						eprintln!("[WARNING]: 404 `{}`", path);
+
+						status_line = String::from("HTTP/1.1 404 Not Found");
+					}
+					_ => {
+						eprintln!("[ERROR]: Issue getting `{}` file", path);
+						eprintln!("[ERROR]: {}", error);
+
+						status_line = String::from("HTTP/1.1 500 Internal Server Error");
+					}
+				}
+
+				return Ok(Response {
+					status_line,
+					content_binary: None,
+					content_text: None,
+				});
+			}
+		}
+	}
+
+	fn get_random_image(&self, just_path: bool) -> RandomImage {
+		let path = &self.path;
+		let status_line;
+
+		let files =
+			fs::read_dir("./web/static/images").expect("should be able to find image directory");
+		let mut images = Vec::new();
+
+		for file in files {
+			images.push(file);
+		}
+
+		let random = utils::random_range(images.len() as u64);
+		let image = images[random as usize]
+			.as_ref()
+			.expect("should be able to get image");
+		let image = image.file_name();
+		let image = image.to_str().expect("should be able to convert to str");
+
+		if just_path {
+			return RandomImage::Path(format!("/static/images/{}", image));
+		}
+
+		let content_binary = fs::read(image);
+
+		match content_binary {
+			Ok(content_binary) => {
+				return RandomImage::Binary(content_binary);
+			}
+			Err(error) => match error.kind() {
+				io::ErrorKind::NotFound => {
+					eprintln!("[WARNING]: 404 `{}`", path);
+
+					status_line = String::from("HTTP/1.1 404 Not Found");
+				}
+				_ => {
+					eprintln!("[ERROR]: Issue getting `{}` file", path);
+					eprintln!("[ERROR]: {}", error);
+
+					status_line = String::from("HTTP/1.1 500 Internal Server Error");
+				}
+			},
+		};
+
+		return RandomImage::ErrorStatus(status_line);
+	}
+
+	fn get_html(&self) -> Result<Response, io::Error> {
+		let path = &self.path;
+		let status_line = String::from("HTTP/1.1 200 Ok");
+		let file_type = "text/html";
+
+		let contents = fs::read_to_string(&path);
+
+		match contents {
+			Ok(contents) => {
+				let content_text = format!(
+					"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+					status_line,
+					contents.len(),
+					file_type,
+					contents
+				);
+
+				return Ok(Response {
+					status_line,
+					content_binary: None,
+					content_text: Some(content_text),
+				});
+			}
+			Err(error) => {
+				match error.kind() {
+					io::ErrorKind::NotFound => {
+						eprintln!("[WARNING]: 404 `{}`", path);
+						return Ok(self.get_404());
+					}
+					_ => {
+						eprintln!("[ERROR]: Issue getting `{}` file", path);
+						eprintln!("[ERROR]: {}", error);
+
+						return Ok(self.get_500());
+					}
+				}
+			}
+		}
+	}
+
+	fn get_random_html(&self) -> Response {
+		let status_line = String::from("HTTP/1.1 200 Ok");
+		let file_type = "text/html";
+		let contents = fs::read_to_string("./web/html/random.html");
+
+		let mut contents = match contents {
+			Ok(contents) => contents,
+			Err(error) => {
+				eprintln!("[ERROR]: {}", error);
+
+				return self.get_500();
+			}
+		};
+
+		let image = match self.get_random_image(true) {
+			RandomImage::Path(path) => path,
+			_ => {
+				eprintln!("[ERROR]: Failed to get path for random image");
+
+				return self.get_500();
+			}
+		};
+
+		contents = contents.replace("{{}}", &image);
+
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			file_type,
+			contents
+		);
+
+		Response {
+			status_line,
+			content_binary: None,
+			content_text: Some(content_text),
+		}
+	}
+
+	fn get_path(&self) -> Response {
+		let path = &self.path;
+		let headers = &self.headers;
+		let mut status_line = String::from("HTTP/1.1 200 OK");
+		let mut file_type = None;
+
+		if headers.contains_key("Content-Type") {
+			match headers["Content-Type"].as_str() {
+				"application/json" => file_type = Some("application/json"),
+				"text/html" => file_type = Some("text/html"),
+				_ => eprintln!(
+					"[WARNING]: Unknown header type: '{}'",
+					headers["Content-Type"]
+				),
+			}
+		}
+
+		// Handle unknown file type by giving default file type
+		if file_type.is_none() {
+			let contents = match path.as_str() {
+				"./" => {
+					file_type = Some("text/html");
+					fs::read_to_string("./web/html/home.html")
+				}
+				"./random" => return self.get_random_html(),
+				"./version" => {
+					file_type = Some("application/json");
+
+					let version = env!("CARGO_PKG_VERSION");
+					Ok(format!("{{\"version\": \"{}\"}}", version))
+				}
+				_ => return self.get_404(),
+			};
+
+			let contents = match contents {
+				Ok(contents) => contents,
+				Err(error) => {
+					eprintln!("[ERROR]: Issue getting {} file", &path);
+					eprintln!("[ERROR]: {}", error);
+					status_line = String::from("500 INTERAL SERVER ERROR");
+					fs::read_to_string("./web/html/500.html")
+						.expect("should be able to find and read default error (500) page")
+				}
+			};
+
+			let content_text = format!(
+				"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+				status_line,
+				contents.len(),
+				file_type.expect("file_type should be defined by now"),
+				contents
+			);
+
+			return Response {
+				status_line,
+				content_binary: None,
+				content_text: Some(content_text),
+			};
+		}
+
+		let contents = match file_type.expect("should be defined by now") {
+			"application/json" => match path.as_str() {
+				"./random" => {
+					let image_path = format!("/static/images/{:?}", self.get_random_image(true));
+
+					format!("{{\"path\": \"{}\"}}", image_path)
+				}
+				"./version" => {
+					let version = env!("CARGO_PKG_VERSION");
+					format!("{{\"version\": \"{}\"}}", version)
+				}
+				_ => return self.get_404(),
+			},
+			"text/html" => match path.as_str() {
+				"./" => fs::read_to_string("./web/html/home.html")
+					.expect("should be able to find and read home page"),
+				_ => return self.get_404(),
+			},
+			_ => unreachable!(
+				"should be unreachable as unknown Content-Type would be defined as `None` earlier"
+			),
+		};
+
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			file_type.expect("should be defined by now"),
+			contents
+		);
+
+		Response {
+			status_line,
+			content_binary: None,
+			content_text: Some(content_text),
+		}
+	}
+
+	/// Returns `Response` or `Error` as `Result`
+	///
+	/// TODO: Better docs
+	fn get(&self) -> Result<Response, io::Error> {
+		let path = &self.path;
+		let status_line = String::from("HTTP/1.1 200 OK");
+		let mut file_type = None;
+
+		if path.ends_with(".css") {
+			file_type = Some("text/css")
+		} else if path.ends_with(".js") {
+			file_type = Some("application/javascript")
+		} else if path.ends_with(".html") {
+			return self.get_html();
+		}
+
+		if file_type.is_some() {
+			let contents = fs::read_to_string(&path);
+
+			match contents {
+				Ok(contents) => {
+					let content_text = format!(
+						"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+						status_line,
+						contents.len(),
+						file_type.unwrap(),
+						contents
+					);
+
+					return Ok(Response {
+						status_line,
+						content_binary: None,
+						content_text: Some(content_text),
+					});
+				}
+				Err(error) => match error.kind() {
+					io::ErrorKind::NotFound => {
+						eprintln!("[WARNING]: 404 `{}`", path);
+						return Ok(self.get_404());
+					}
+					_ => {
+						eprintln!("[ERROR]: Issue getting `{}` file", path);
+						eprintln!("[ERROR]: {}", error);
+
+						return Ok(self.get_500());
+					}
+				},
+			}
+		}
+
+		// Check if file is binary we plan to handle
+		if path.ends_with(".png") {
+			file_type = Some("image/png")
+		} else if path.ends_with(".jpg") {
+			file_type = Some("image/jpg")
+		} else if path.ends_with(".ico") {
+			file_type = Some("image/x-icon")
+		}
+
+		if file_type.is_none() {
+			return Ok(self.get_path());
+		}
+
+		let response = self.get_binary();
+
+		match response {
+			Ok(response) => {
+				return Ok(response.clone());
+			}
+			Err(error) => match error.kind() {
+				io::ErrorKind::NotFound => {
+					eprintln!("[WARNING]: 404 `{}`", path);
+					return Ok(self.get_404());
+				}
+				_ => {
+					eprintln!("[ERROR]: Issue getting `{}` file", path);
+					eprintln!("[ERROR]: {}", error);
+
+					return Ok(self.get_500());
+				}
+			},
+		}
+	}
+
+	/// Fetch a path using `Fetch`'s `Method`
+	pub(crate) fn fetch(&self) -> Result<Response, io::Error> {
+		match self.method {
+			Method::GET => self.get(),
 		}
 	}
 }
