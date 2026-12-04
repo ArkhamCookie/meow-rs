@@ -138,11 +138,11 @@ impl Request {
 		}
 
 		if path.ends_with(".png") {
-			file_type = Some("image/png")
+			file_type = Some("image/png");
 		} else if path.ends_with(".jpg") {
-			file_type = Some("image/jpg")
+			file_type = Some("image/jpg");
 		} else if path.ends_with(".ico") {
-			file_type = Some("image/x-icon")
+			file_type = Some("image/x-icon");
 		}
 
 		if file_type.is_none() {
