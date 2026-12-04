@@ -1,13 +1,12 @@
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
 
-pub(crate) fn random_range(range: u64) -> u64  {
+pub(crate) fn random_range(range: u64) -> u64 {
 	let hasher = RandomState::new().build_hasher();
 	let output = hasher.finish() % range;
 
 	output
 }
-
 
 #[cfg(test)]
 mod tests {
