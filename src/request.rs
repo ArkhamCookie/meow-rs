@@ -124,7 +124,6 @@ impl Request {
 	fn get_binary(&self) -> Result<Response, io::Error> {
 		let mut path = self.path.clone();
 		let mut status_line = String::from("HTTP/1.1 200 OK");
-		let mut file_type = None;
 
 		if path.as_str() == "./favicon.ico" {
 			let binary = fs::read("./web/static/favicon.ico")
@@ -277,33 +276,17 @@ impl Request {
 			}
 		};
 
-		// TODO: Create directory if not there?
-		let files =
-			fs::read_dir("./web/static/images").expect("should be able to find image directory");
+		let image = match self.get_random_image(true) {
+			RandomImage::Path(path) => path,
+			_ => {
+				eprintln!("[ERROR]: Failed to get path for random image");
 
-		let mut images = Vec::new();
-		for file in files {
-			images.push(file);
-		}
+				return self.get_500();
+			}
+		};
 
-		if images.len() == 0 {
-			eprintln!("[ERROR]: No images in image directory");
-
-			return self.get_500();
-		}
-
-		let random = utils::random_range(images.len() as u64);
-		let image = images[random as usize]
-			.as_ref()
-			.expect("should be able to get image");
-
-		contents = contents.replace(
-			"{{}}",
-			&image
-				.file_name()
-				.to_str()
-				.expect("should be able to convert to str"),
-		);
+		dbg!(&image);
+		contents = contents.replace("{{}}", &image);
 
 		let content_text = format!(
 			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
