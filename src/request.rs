@@ -275,7 +275,9 @@ impl Request {
 		}
 
 		let random = utils::random_range(images.len() as u64);
-		let image = images[random as usize].as_ref().expect("should be able to get image");
+		let image = images[random as usize]
+			.as_ref()
+			.expect("should be able to get image");
 
 		contents = contents.replace(
 			"{{}}",
