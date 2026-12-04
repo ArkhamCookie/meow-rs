@@ -187,10 +187,13 @@ impl Request {
 			.as_ref()
 			.expect("should be able to get image");
 		let image = image.file_name();
-		let image = image.to_str().expect("should be able to convert to str");
+		let image = format!(
+			"./web/static/images/{}",
+			image.to_str().expect("should be able to convert to str")
+		);
 
 		if just_path {
-			return RandomImage::Path(format!("/web/static/images/{}", image));
+			return RandomImage::Path(image)
 		}
 
 		let content_binary = fs::read(image);
