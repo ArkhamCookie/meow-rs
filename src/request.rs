@@ -254,28 +254,6 @@ impl Request {
 				});
 			}
 			Err(error) => {
-				// Try to find html file with full path if not found
-				let full_path = format!("./web/html/{}", &path);
-				let full_path_contents = fs::read_to_string(full_path);
-
-				if full_path_contents.is_ok() {
-					let contents = full_path_contents.unwrap();
-
-					let content_text = format!(
-						"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
-						status_line,
-						contents.len(),
-						file_type,
-						contents
-					);
-
-					return Ok(Response {
-						status_line,
-						content_binary: None,
-						content_text: Some(content_text),
-					});
-				}
-
 				match error.kind() {
 					io::ErrorKind::NotFound => {
 						eprintln!("[WARNING]: 404 `{}`", path);
