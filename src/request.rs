@@ -122,7 +122,7 @@ impl Request {
 	}
 
 	fn get_binary(&self) -> Result<Response, io::Error> {
-		let mut path = self.path.clone();
+		let path = &self.path;
 		let mut status_line = String::from("HTTP/1.1 200 OK");
 
 		if path.as_str() == "./favicon.ico" {
@@ -136,12 +136,7 @@ impl Request {
 			});
 		}
 
-		if path.starts_with("./static") {
-			let replaced = path.replace("/static", "/web/static");
-			path = replaced;
-		}
-
-		let content_binary = fs::read(&path);
+		let content_binary = fs::read(path);
 
 		match content_binary {
 			Ok(contents_binary) => {
@@ -195,7 +190,7 @@ impl Request {
 		let image = image.to_str().expect("should be able to convert to str");
 
 		if just_path {
-			return RandomImage::Path(format!("/static/images/{}", image));
+			return RandomImage::Path(format!("/web/static/images/{}", image));
 		}
 
 		let content_binary = fs::read(image);
