@@ -300,6 +300,7 @@ impl Request {
 
 	fn get_path(&self) -> Response {
 		let path = &self.path;
+		let options = &self.options;
 		let headers = &self.headers;
 		let mut status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
@@ -322,7 +323,35 @@ impl Request {
 					file_type = Some("text/html");
 					fs::read_to_string("./web/html/home.html")
 				}
-				"./random" => return self.get_random_html(),
+				"./random" => {
+					if options.contains_key("raw") {
+						if options["raw"] == "false" {
+							return self.get_random_html();
+						}
+
+						let image_file = match self.get_random_image(false) {
+							RandomImage::Binary(binary) => binary,
+							RandomImage::ErrorStatus(error_status) => {
+								eprintln!["[ERROR]: Got error status '{}' (when fetching random image)", error_status];
+
+								return self.get_500()
+							}
+							_ => {
+								eprintln!("[ERROR]: Failed to get random image file binary");
+
+								return self.get_500();
+							}
+						};
+
+						return Response {
+							status_line,
+							content_binary: Some(image_file),
+							content_text: None,
+						};
+					}
+
+					return self.get_random_html();
+				}
 				"./version" => {
 					file_type = Some("application/json");
 
