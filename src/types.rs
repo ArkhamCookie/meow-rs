@@ -1,8 +1,17 @@
+use std::fmt;
+
 /// HTTP [request methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods)
 #[derive(Debug, PartialEq)]
 pub(crate) enum Method {
 	/// [GET request method](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/GET)
 	GET,
+}
+
+#[derive(Debug)]
+pub(crate) enum RandomImage {
+	Path(String),
+	ErrorStatus(String),
+	Binary(Vec<u8>),
 }
 
 #[derive(Clone)]
@@ -21,6 +30,16 @@ impl Method {
 				dbg!(method);
 				todo!("handle all types of requests")
 			}
+		}
+	}
+}
+
+impl fmt::Display for RandomImage {
+	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+		match self {
+			Self::Binary(_) => write!(f, "random image binary"),
+			Self::ErrorStatus(status) => write!(f, "{}", status),
+			Self::Path(path) => write!(f, "{}", path),
 		}
 	}
 }
