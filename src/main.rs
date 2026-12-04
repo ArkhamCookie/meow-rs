@@ -7,6 +7,7 @@ use crate::threads::ThreadPool;
 mod request;
 mod threads;
 mod types;
+mod utils;
 
 const IP: &str = "0.0.0.0";
 const PORT: &str = "7878";
