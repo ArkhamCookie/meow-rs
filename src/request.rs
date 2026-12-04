@@ -203,7 +203,7 @@ impl Request {
 		let image = image.to_str().expect("should be able to convert to str");
 
 		if just_path {
-			return RandomImage::Path(format!("/static/images/{}", path,));
+			return RandomImage::Path(format!("/static/images/{}", image));
 		}
 
 		let content_binary = fs::read(image);
@@ -510,7 +510,7 @@ impl Request {
 			return Ok(self.get_path());
 		}
 
-		let response = &self.get_binary();
+		let response = self.get_binary();
 
 		match response {
 			Ok(response) => {
