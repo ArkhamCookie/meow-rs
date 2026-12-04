@@ -122,7 +122,7 @@ impl Request {
 	}
 
 	fn get_binary(&self) -> Result<Response, io::Error> {
-		let path = &self.path;
+		let mut path = self.path.clone();
 		let mut status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
 
@@ -137,19 +137,12 @@ impl Request {
 			});
 		}
 
-		if path.ends_with(".png") {
-			file_type = Some("image/png");
-		} else if path.ends_with(".jpg") {
-			file_type = Some("image/jpg");
-		} else if path.ends_with(".ico") {
-			file_type = Some("image/x-icon");
+		if path.starts_with("./static") {
+			let replaced = path.replace("/static", "/web/static");
+			path = replaced;
 		}
 
-		if file_type.is_none() {
-			return Ok(self.get_500());
-		}
-
-		let content_binary = fs::read(path);
+		let content_binary = fs::read(&path);
 
 		match content_binary {
 			Ok(contents_binary) => {
