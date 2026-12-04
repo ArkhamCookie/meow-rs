@@ -124,7 +124,6 @@ impl Request {
 	fn get_binary(&self) -> Result<Response, io::Error> {
 		let mut path = self.path.clone();
 		let mut status_line = String::from("HTTP/1.1 200 OK");
-		let mut file_type = None;
 
 		if path.as_str() == "./favicon.ico" {
 			let binary = fs::read("./web/static/favicon.ico")
