@@ -3,7 +3,7 @@ use std::fs;
 use std::io::{self, BufRead, BufReader};
 use std::net::TcpStream;
 
-use crate::types::{Method, Response};
+use crate::types::{Method, RandomImage, Response};
 use crate::utils;
 
 ///
@@ -183,10 +183,9 @@ impl Request {
 		}
 	}
 
-	fn get_random_image(&self) -> Response {
+	fn get_random_image(&self, just_path: bool) -> RandomImage {
 		let path = &self.path;
-		let mut status_line = String::from("HTTP/1.1 200 OK");
-		let mut file_type = None;
+		let status_line;
 
 		let files =
 			fs::read_dir("./web/static/images").expect("should be able to find image directory");
@@ -203,25 +202,18 @@ impl Request {
 		let image = image.file_name();
 		let image = image.to_str().expect("should be able to convert to str");
 
-		if image.ends_with(".png") {
-			file_type = Some("image/png");
-		} else if image.ends_with(".jpg") {
-			file_type = Some("image/jpg");
-		}
-
-		if file_type.is_none() {
-			return self.get_500();
+		if just_path {
+			return RandomImage::Path(format!(
+				"/static/images/{}",
+				path,
+			))
 		}
 
 		let content_binary = fs::read(image);
 
 		match content_binary {
 			Ok(content_binary) => {
-				return Response {
-					status_line,
-					content_binary: Some(content_binary),
-					content_text: None,
-				};
+				return RandomImage::Binary(content_binary);
 			}
 			Err(error) => match error.kind() {
 				io::ErrorKind::NotFound => {
@@ -238,11 +230,7 @@ impl Request {
 			},
 		};
 
-		Response {
-			status_line,
-			content_binary: None,
-			content_text: None,
-		}
+		return RandomImage::ErrorStatus(status_line);
 	}
 
 	fn get_html(&self) -> Result<Response, io::Error> {
@@ -426,6 +414,14 @@ impl Request {
 
 		let contents = match file_type.expect("should be defined by now") {
 			"application/json" => match path.as_str() {
+				"./random" => {
+					let image_path = format!(
+						"/static/images/{:?}",
+						self.get_random_image(true)
+					);
+
+					format!("{{\"path\": \"{}\"}}", image_path)
+				}
 				"./version" => {
 					let version = env!("CARGO_PKG_VERSION");
 					format!("{{\"version\": \"{}\"}}", version)
