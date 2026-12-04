@@ -4,6 +4,7 @@ use std::io::{self, BufRead, BufReader};
 use std::net::TcpStream;
 
 use crate::types::{Method, Response};
+use crate::utils;
 
 ///
 ///
@@ -100,7 +101,7 @@ impl Request {
 		}
 	}
 
-	fn get_500(&self) -> Response {
+	pub(crate) fn get_500(&self) -> Response {
 		let status_line = String::from("HTTP/1.1 500 Internal Server Error");
 		let file_type = "text/html";
 		let contents = fs::read_to_string("./web/html/500.html")
@@ -244,6 +245,61 @@ impl Request {
 		}
 	}
 
+	fn get_random_html(&self) -> Response {
+		let status_line = String::from("HTTP/1.1 200 Ok");
+		let file_type = "text/html";
+		let contents = fs::read_to_string("./web/html/random.html");
+
+		let mut contents = match contents {
+			Ok(contents) => contents,
+			Err(error) => {
+				eprintln!("[ERROR]: {}", error);
+
+				return self.get_500();
+			}
+		};
+
+		// TODO: Create directory if not there?
+		let files =
+			fs::read_dir("./web/static/images").expect("should be able to find image directory");
+
+		let mut images = Vec::new();
+		for file in files {
+			images.push(file);
+		}
+
+		if images.len() == 0 {
+			eprintln!("[ERROR]: No images in image directory");
+
+			return self.get_500();
+		}
+
+		let random = utils::random_range(images.len() as u64);
+		let image = images[random as usize].as_ref().expect("should be able to get image");
+
+		contents = contents.replace(
+			"{{}}",
+			&image
+				.file_name()
+				.to_str()
+				.expect("should be able to convert to str"),
+		);
+
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			file_type,
+			contents
+		);
+
+		Response {
+			status_line,
+			content_binary: None,
+			content_text: Some(content_text),
+		}
+	}
+
 	fn get_path(&self) -> Response {
 		let path = &self.path;
 		let headers = &self.headers;
@@ -268,6 +324,7 @@ impl Request {
 					file_type = Some("text/html");
 					fs::read_to_string("./web/html/home.html")
 				}
+				"./random" => return self.get_random_html(),
 				"./version" => {
 					file_type = Some("application/json");
 
