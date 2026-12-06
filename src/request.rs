@@ -3,7 +3,7 @@ use std::fs;
 use std::io::{self, BufRead, BufReader};
 use std::net::TcpStream;
 
-use crate::types::{Method, RandomImage, Response};
+use crate::types::{Method, RandomImageOutput, Response};
 use crate::utils;
 
 ///
@@ -170,7 +170,7 @@ impl Request {
 		}
 	}
 
-	fn get_random_image(&self, just_path: bool) -> RandomImage {
+	fn get_random_image(&self, just_path: bool) -> RandomImageOutput {
 		let path = &self.path;
 		let status_line;
 
@@ -193,14 +193,14 @@ impl Request {
 		);
 
 		if just_path {
-			return RandomImage::Path(image)
+			return RandomImageOutput::Path(image)
 		}
 
 		let content_binary = fs::read(image);
 
 		match content_binary {
 			Ok(content_binary) => {
-				return RandomImage::Binary(content_binary);
+				return RandomImageOutput::Binary(content_binary);
 			}
 			Err(error) => match error.kind() {
 				io::ErrorKind::NotFound => {
@@ -217,7 +217,7 @@ impl Request {
 			},
 		};
 
-		return RandomImage::ErrorStatus(status_line);
+		return RandomImageOutput::ErrorStatus(status_line);
 	}
 
 	fn get_html(&self) -> Result<Response, io::Error> {
@@ -273,7 +273,7 @@ impl Request {
 		};
 
 		let image = match self.get_random_image(true) {
-			RandomImage::Path(path) => path,
+			RandomImageOutput::Path(path) => path,
 			_ => {
 				eprintln!("[ERROR]: Failed to get path for random image");
 
@@ -330,8 +330,8 @@ impl Request {
 						}
 
 						let image_file = match self.get_random_image(false) {
-							RandomImage::Binary(binary) => binary,
-							RandomImage::ErrorStatus(error_status) => {
+							RandomImageOutput::Binary(binary) => binary,
+							RandomImageOutput::ErrorStatus(error_status) => {
 								eprintln!["[ERROR]: Got error status '{}' (when fetching random image)", error_status];
 
 								return self.get_500()
