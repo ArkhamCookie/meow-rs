@@ -342,7 +342,8 @@ impl Request {
 		let contents = match file_type.expect("should be defined by now") {
 			"application/json" => match path.as_str() {
 				"./random" => {
-					let image_path = format!("/static/images/{:?}", self.get_random_image(true));
+					let mut image_path = format!("/static/images/{}", self.get_random_image(true));
+					image_path = image_path.replace("./", "");
 
 					format!("{{\"path\": \"{}\"}}", image_path)
 				}
