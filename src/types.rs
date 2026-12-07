@@ -8,17 +8,10 @@ pub(crate) enum Method {
 }
 
 #[derive(Debug)]
-pub(crate) enum RandomImage {
+pub(crate) enum RandomImageOutput {
 	Path(String),
 	ErrorStatus(String),
 	Binary(Vec<u8>),
-}
-
-#[derive(Clone)]
-pub(crate) struct Response {
-	pub(crate) status_line: String,
-	pub(crate) content_binary: Option<Vec<u8>>,
-	pub(crate) content_text: Option<String>,
 }
 
 impl Method {
@@ -34,7 +27,7 @@ impl Method {
 	}
 }
 
-impl fmt::Display for RandomImage {
+impl fmt::Display for RandomImageOutput {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 		match self {
 			Self::Binary(_) => write!(f, "random image binary"),

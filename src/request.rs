@@ -3,7 +3,7 @@ use std::fs;
 use std::io::{self, BufRead, BufReader};
 use std::net::TcpStream;
 
-use crate::types::{Method, RandomImage, Response};
+use crate::types::{Method, RandomImageOutput};
 use crate::utils;
 
 ///
@@ -81,7 +81,7 @@ impl Request {
 		}
 	}
 
-	fn get_404(&self) -> Response {
+	fn get_404(&self) -> Vec<u8> {
 		let status_line = String::from("HTTP/1.1 404 Not Found");
 		let file_type = "text/html";
 		let contents = fs::read_to_string("./web/html/404.html")
@@ -94,14 +94,10 @@ impl Request {
 			contents
 		);
 
-		Response {
-			status_line,
-			content_binary: None,
-			content_text: Some(content_text),
-		}
+		content_text.bytes().collect()
 	}
 
-	pub(crate) fn get_500(&self) -> Response {
+	pub(crate) fn get_500(&self) -> Vec<u8> {
 		let status_line = String::from("HTTP/1.1 500 Internal Server Error");
 		let file_type = "text/html";
 		let contents = fs::read_to_string("./web/html/500.html")
@@ -114,68 +110,32 @@ impl Request {
 			contents
 		);
 
-		Response {
-			status_line,
-			content_binary: None,
-			content_text: Some(content_text),
-		}
+		content_text.bytes().collect()
 	}
 
-	fn get_binary(&self) -> Result<Response, io::Error> {
-		let mut path = self.path.clone();
-		let mut status_line = String::from("HTTP/1.1 200 OK");
+	fn get_binary(&self) -> Result<Vec<u8>, io::Error> {
+		let path = &self.path;
 
 		if path.as_str() == "./favicon.ico" {
 			let binary = fs::read("./web/static/favicon.ico")
 				.expect("should be able to find and get favicon");
 
-			return Ok(Response {
-				status_line,
-				content_binary: Some(binary),
-				content_text: None,
-			});
+			return Ok(binary);
 		}
 
-		if path.starts_with("./static") {
-			let replaced = path.replace("/static", "/web/static");
-			path = replaced;
-		}
-
-		let content_binary = fs::read(&path);
+		let content_binary = fs::read(path);
 
 		match content_binary {
 			Ok(contents_binary) => {
-				return Ok(Response {
-					status_line,
-					content_binary: Some(contents_binary),
-					content_text: None,
-				});
+				return Ok(contents_binary);
 			}
 			Err(error) => {
-				match error.kind() {
-					io::ErrorKind::NotFound => {
-						eprintln!("[WARNING]: 404 `{}`", path);
-
-						status_line = String::from("HTTP/1.1 404 Not Found");
-					}
-					_ => {
-						eprintln!("[ERROR]: Issue getting `{}` file", path);
-						eprintln!("[ERROR]: {}", error);
-
-						status_line = String::from("HTTP/1.1 500 Internal Server Error");
-					}
-				}
-
-				return Ok(Response {
-					status_line,
-					content_binary: None,
-					content_text: None,
-				});
+				return Err(error);
 			}
 		}
 	}
 
-	fn get_random_image(&self, just_path: bool) -> RandomImage {
+	fn get_random_image(&self, just_path: bool) -> RandomImageOutput {
 		let path = &self.path;
 		let status_line;
 
@@ -192,17 +152,20 @@ impl Request {
 			.as_ref()
 			.expect("should be able to get image");
 		let image = image.file_name();
-		let image = image.to_str().expect("should be able to convert to str");
+		let image = format!(
+			"./web/static/images/{}",
+			image.to_str().expect("should be able to convert to str")
+		);
 
 		if just_path {
-			return RandomImage::Path(format!("/static/images/{}", image));
+			return RandomImageOutput::Path(image);
 		}
 
 		let content_binary = fs::read(image);
 
 		match content_binary {
 			Ok(content_binary) => {
-				return RandomImage::Binary(content_binary);
+				return RandomImageOutput::Binary(content_binary);
 			}
 			Err(error) => match error.kind() {
 				io::ErrorKind::NotFound => {
@@ -219,10 +182,10 @@ impl Request {
 			},
 		};
 
-		return RandomImage::ErrorStatus(status_line);
+		return RandomImageOutput::ErrorStatus(status_line);
 	}
 
-	fn get_html(&self) -> Result<Response, io::Error> {
+	fn get_html(&self) -> Result<Vec<u8>, io::Error> {
 		let path = &self.path;
 		let status_line = String::from("HTTP/1.1 200 Ok");
 		let file_type = "text/html";
@@ -239,30 +202,24 @@ impl Request {
 					contents
 				);
 
-				return Ok(Response {
-					status_line,
-					content_binary: None,
-					content_text: Some(content_text),
-				});
+				Ok(content_text.bytes().collect())
 			}
-			Err(error) => {
-				match error.kind() {
-					io::ErrorKind::NotFound => {
-						eprintln!("[WARNING]: 404 `{}`", path);
-						return Ok(self.get_404());
-					}
-					_ => {
-						eprintln!("[ERROR]: Issue getting `{}` file", path);
-						eprintln!("[ERROR]: {}", error);
-
-						return Ok(self.get_500());
-					}
+			Err(error) => match error.kind() {
+				io::ErrorKind::NotFound => {
+					eprintln!("[WARNING]: 404 `{}`", path);
+					return Ok(self.get_404());
 				}
-			}
+				_ => {
+					eprintln!("[ERROR]: Issue getting `{}` file", path);
+					eprintln!("[ERROR]: {}", error);
+
+					return Ok(self.get_500());
+				}
+			},
 		}
 	}
 
-	fn get_random_html(&self) -> Response {
+	fn get_random_html(&self) -> Vec<u8> {
 		let status_line = String::from("HTTP/1.1 200 Ok");
 		let file_type = "text/html";
 		let contents = fs::read_to_string("./web/html/random.html");
@@ -277,7 +234,7 @@ impl Request {
 		};
 
 		let image = match self.get_random_image(true) {
-			RandomImage::Path(path) => path,
+			RandomImageOutput::Path(path) => path,
 			_ => {
 				eprintln!("[ERROR]: Failed to get path for random image");
 
@@ -295,15 +252,12 @@ impl Request {
 			contents
 		);
 
-		Response {
-			status_line,
-			content_binary: None,
-			content_text: Some(content_text),
-		}
+		content_text.bytes().collect()
 	}
 
-	fn get_path(&self) -> Response {
+	fn get_path(&self) -> Vec<u8> {
 		let path = &self.path;
+		let options = &self.options;
 		let headers = &self.headers;
 		let mut status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
@@ -326,7 +280,32 @@ impl Request {
 					file_type = Some("text/html");
 					fs::read_to_string("./web/html/home.html")
 				}
-				"./random" => return self.get_random_html(),
+				"./random" => {
+					if options.contains_key("raw") {
+						if options["raw"] == "true" {
+							let image_file = match self.get_random_image(false) {
+								RandomImageOutput::Binary(binary) => binary,
+								RandomImageOutput::ErrorStatus(error_status) => {
+									eprintln![
+										"[ERROR]: Got error status '{}' (when fetching random image)",
+										error_status
+									];
+
+									return self.get_500();
+								}
+								_ => {
+									eprintln!("[ERROR]: Failed to get random image file binary");
+
+									return self.get_500();
+								}
+							};
+
+							return image_file;
+						}
+					}
+
+					return self.get_random_html();
+				}
 				"./version" => {
 					file_type = Some("application/json");
 
@@ -355,19 +334,26 @@ impl Request {
 				contents
 			);
 
-			return Response {
-				status_line,
-				content_binary: None,
-				content_text: Some(content_text),
-			};
+			return content_text.bytes().collect();
 		}
 
 		let contents = match file_type.expect("should be defined by now") {
 			"application/json" => match path.as_str() {
 				"./random" => {
-					let image_path = format!("/static/images/{:?}", self.get_random_image(true));
+					let mut image_path = format!("/static/images/{}", self.get_random_image(true));
+					image_path = image_path.replace("./", "");
+					let image_name = &image_path.split('/').last();
 
-					format!("{{\"path\": \"{}\"}}", image_path)
+					if image_name.is_none() {
+						eprintln!("[WARNING]: Failed to get image name");
+						return self.get_500();
+					}
+
+					format!(
+						"{{\"path\": \"{}\", \"name\": \"{}\"}}",
+						image_path,
+						image_name.expect("should have name")
+					)
 				}
 				"./version" => {
 					let version = env!("CARGO_PKG_VERSION");
@@ -393,17 +379,13 @@ impl Request {
 			contents
 		);
 
-		Response {
-			status_line,
-			content_binary: None,
-			content_text: Some(content_text),
-		}
+		content_text.bytes().collect()
 	}
 
 	/// Returns `Response` or `Error` as `Result`
 	///
 	/// TODO: Better docs
-	fn get(&self) -> Result<Response, io::Error> {
+	fn get(&self) -> Result<Vec<u8>, io::Error> {
 		let path = &self.path;
 		let status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
@@ -429,11 +411,7 @@ impl Request {
 						contents
 					);
 
-					return Ok(Response {
-						status_line,
-						content_binary: None,
-						content_text: Some(content_text),
-					});
+					return Ok(content_text.bytes().collect());
 				}
 				Err(error) => match error.kind() {
 					io::ErrorKind::NotFound => {
@@ -485,7 +463,7 @@ impl Request {
 	}
 
 	/// Fetch a path using `Fetch`'s `Method`
-	pub(crate) fn fetch(&self) -> Result<Response, io::Error> {
+	pub(crate) fn fetch(&self) -> Result<Vec<u8>, io::Error> {
 		match self.method {
 			Method::GET => self.get(),
 		}

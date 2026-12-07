@@ -16,15 +16,7 @@ fn handle_connection(mut stream: TcpStream) -> Result<(), io::Error> {
 	let request = Request::new_from_stream(&stream);
 	let response = Request::fetch(&request).unwrap();
 
-	if response.content_text.is_none() {
-		if response.content_binary.is_none() {
-			return stream.write_all(response.status_line.as_bytes());
-		}
-
-		return stream.write_all(response.content_binary.unwrap().as_ref());
-	}
-
-	stream.write_all(response.content_text.unwrap().as_bytes())
+	stream.write_all(&response)
 }
 
 fn main() {
