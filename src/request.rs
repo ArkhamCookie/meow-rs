@@ -282,28 +282,26 @@ impl Request {
 				}
 				"./random" => {
 					if options.contains_key("raw") {
-						if options["raw"] == "false" {
-							return self.get_random_html();
+						if options["raw"] == "true" {
+							let image_file = match self.get_random_image(false) {
+								RandomImageOutput::Binary(binary) => binary,
+								RandomImageOutput::ErrorStatus(error_status) => {
+									eprintln![
+										"[ERROR]: Got error status '{}' (when fetching random image)",
+										error_status
+									];
+
+									return self.get_500();
+								}
+								_ => {
+									eprintln!("[ERROR]: Failed to get random image file binary");
+
+									return self.get_500();
+								}
+							};
+
+							return image_file;
 						}
-
-						let image_file = match self.get_random_image(false) {
-							RandomImageOutput::Binary(binary) => binary,
-							RandomImageOutput::ErrorStatus(error_status) => {
-								eprintln![
-									"[ERROR]: Got error status '{}' (when fetching random image)",
-									error_status
-								];
-
-								return self.get_500();
-							}
-							_ => {
-								eprintln!("[ERROR]: Failed to get random image file binary");
-
-								return self.get_500();
-							}
-						};
-
-						return image_file;
 					}
 
 					return self.get_random_html();
