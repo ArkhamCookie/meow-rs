@@ -344,8 +344,18 @@ impl Request {
 				"./random" => {
 					let mut image_path = format!("/static/images/{}", self.get_random_image(true));
 					image_path = image_path.replace("./", "");
+					let image_name = &image_path.split('/').last();
 
-					format!("{{\"path\": \"{}\"}}", image_path)
+					if image_name.is_none() {
+						eprintln!("[WARNING]: Failed to get image name");
+						return self.get_500();
+					}
+
+					format!(
+						"{{\"path\": \"{}\", \"name\": \"{}\"}}",
+						image_path,
+						image_name.expect("should have name")
+					)
 				}
 				"./version" => {
 					let version = env!("CARGO_PKG_VERSION");
