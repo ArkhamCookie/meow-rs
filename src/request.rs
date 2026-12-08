@@ -283,7 +283,7 @@ impl Request {
 				"./random" => {
 					if options.contains_key("raw") {
 						if options["raw"] == "true" {
-							let image_file = match self.get_random_image(false) {
+							let mut image_file = match self.get_random_image(false) {
 								RandomImageOutput::Binary(binary) => binary,
 								RandomImageOutput::ErrorStatus(error_status) => {
 									eprintln![
@@ -300,7 +300,19 @@ impl Request {
 								}
 							};
 
-							return image_file;
+							file_type = Some("image/png");
+
+							let content_text = format!(
+								"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n",
+								status_line,
+								image_file.len(),
+								file_type.expect("file_type should be defined by now"),
+							);
+
+							let mut bytes: Vec<u8> = content_text.bytes().collect();
+							bytes.append(&mut image_file);
+
+							return bytes;
 						}
 					}
 
