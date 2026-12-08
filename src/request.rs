@@ -151,11 +151,11 @@ impl Request {
 		let image = images[random as usize]
 			.as_ref()
 			.expect("should be able to get image");
-		let image = image.file_name();
-		let image = format!(
-			"./web/static/images/{}",
-			image.to_str().expect("should be able to convert to str")
-		);
+		let image_name = image
+			.file_name()
+			.into_string()
+			.expect("should be able to convert to String");
+		let image = format!("./web/static/images/{}", image_name);
 
 		if just_path {
 			return RandomImageOutput::Path(image);
@@ -165,7 +165,7 @@ impl Request {
 
 		match content_binary {
 			Ok(content_binary) => {
-				return RandomImageOutput::Binary(content_binary);
+				return RandomImageOutput::Binary(content_binary, image_name);
 			}
 			Err(error) => match error.kind() {
 				io::ErrorKind::NotFound => {
@@ -284,7 +284,7 @@ impl Request {
 					if options.contains_key("raw") {
 						if options["raw"] == "true" {
 							let mut image_file = match self.get_random_image(false) {
-								RandomImageOutput::Binary(binary) => binary,
+								RandomImageOutput::Binary(binary, file_name) => (binary, file_name),
 								RandomImageOutput::ErrorStatus(error_status) => {
 									eprintln![
 										"[ERROR]: Got error status '{}' (when fetching random image)",
@@ -300,17 +300,30 @@ impl Request {
 								}
 							};
 
-							file_type = Some("image/png");
+							let full_file_type = image_file.1.split('.').last();
+							let full_file_type_string;
+
+							match full_file_type {
+								Some(full_file_type) => {
+									full_file_type_string = format!("image/{}", full_file_type);
+									file_type = Some(full_file_type_string.as_str());
+								}
+								None => {
+									eprintln!("[WARNING: No file type found for {} (defaulting to `image/png`)", image_file.1);
+
+									file_type = Some("image/png")
+								}
+							}
 
 							let content_text = format!(
 								"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n",
 								status_line,
-								image_file.len(),
+								image_file.0.len(),
 								file_type.expect("file_type should be defined by now"),
 							);
 
 							let mut bytes: Vec<u8> = content_text.bytes().collect();
-							bytes.append(&mut image_file);
+							bytes.append(&mut image_file.0);
 
 							return bytes;
 						}

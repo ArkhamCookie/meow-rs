@@ -11,7 +11,7 @@ pub(crate) enum Method {
 pub(crate) enum RandomImageOutput {
 	Path(String),
 	ErrorStatus(String),
-	Binary(Vec<u8>),
+	Binary(Vec<u8>, String),
 }
 
 impl Method {
@@ -30,7 +30,7 @@ impl Method {
 impl fmt::Display for RandomImageOutput {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 		match self {
-			Self::Binary(_) => write!(f, "random image binary"),
+			Self::Binary(_, file_name) => write!(f, "random image binary file {}", file_name),
 			Self::ErrorStatus(status) => write!(f, "{}", status),
 			Self::Path(path) => write!(f, "{}", path),
 		}
