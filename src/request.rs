@@ -309,7 +309,10 @@ impl Request {
 									file_type = Some(full_file_type_string.as_str());
 								}
 								None => {
-									eprintln!("[WARNING: No file type found for {} (defaulting to `image/png`)", image_file.1);
+									eprintln!(
+										"[WARNING: No file type found for {} (defaulting to `image/png`)",
+										image_file.1
+									);
 
 									file_type = Some("image/png")
 								}
