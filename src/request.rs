@@ -432,7 +432,7 @@ impl Request {
 						"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
 						status_line,
 						contents.len(),
-						file_type.unwrap(),
+						file_type.expect("file_type should be defined in this scope"),
 						contents
 					);
 
