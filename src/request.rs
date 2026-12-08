@@ -394,7 +394,7 @@ impl Request {
 		content_text.bytes().collect()
 	}
 
-	/// Returns `Response` or `Error` as `Result`
+	/// Returns `Response` or `Vec<u8>` as `Result`
 	///
 	/// TODO: Better docs
 	fn get(&self) -> Result<Vec<u8>, io::Error> {
