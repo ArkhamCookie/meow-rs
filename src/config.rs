@@ -12,6 +12,8 @@ impl Config {
 			}
 		}
 
+		println!("[INFO]: Using default bearer token");
+
 		Self {
 			token: String::from("password"),
 		}
