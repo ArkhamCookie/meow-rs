@@ -448,14 +448,14 @@ impl Request {
 		}
 
 		// Check if file is binary we plan to handle
-		if path.ends_with(".gif") {
+		if path.ends_with(".ico") {
+			file_type = Some("image/x-icon")
+		} else if path.ends_with(".gif") {
 			file_type = Some("image/gif")
 		} else if path.ends_with(".jpg") {
 			file_type = Some("image/jpg")
 		} else if path.ends_with(".png") {
 			file_type = Some("image/png")
-		} else if path.ends_with(".ico") {
-			file_type = Some("image/x-icon")
 		}
 
 		if file_type.is_none() {
