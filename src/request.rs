@@ -422,6 +422,7 @@ impl Request {
 		let _path = &self.path;
 		let headers = &self.headers;
 		let _options = &self.options;
+		let status_line = String::from("HTTP/1.1 200 OK");
 
 		if !headers.contains_key("Authorization") {
 			return Ok(self.get_401());
@@ -433,7 +434,14 @@ impl Request {
 			return Ok(self.get_401());
 		}
 
-		let content_text = "authorized!";
+		let contents = "authorized!";
+
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: application/json\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			contents
+		);
 
 		return Ok(content_text.bytes().collect());
 	}
