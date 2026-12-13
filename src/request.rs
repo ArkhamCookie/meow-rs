@@ -418,34 +418,6 @@ impl Request {
 		content_text.bytes().collect()
 	}
 
-	fn post(&self) -> Result<Vec<u8>, io::Error> {
-		let _path = &self.path;
-		let headers = &self.headers;
-		let _options = &self.options;
-		let status_line = String::from("HTTP/1.1 200 OK");
-
-		if !headers.contains_key("Authorization") {
-			return Ok(self.get_401());
-		}
-		let given_token = &headers["Authorization"].trim_prefix("Bearer ");
-		let config = Config::get_config();
-
-		if given_token != &config.token {
-			return Ok(self.get_401());
-		}
-
-		let contents = "authorized!";
-
-		let content_text = format!(
-			"{}\r\nContent-Length: {}\r\nContent-Type: application/json\r\n\r\n{}",
-			status_line,
-			contents.len(),
-			contents
-		);
-
-		return Ok(content_text.bytes().collect());
-	}
-
 	/// Returns `Response` or `Vec<u8>` as `Result`
 	///
 	/// TODO: Better docs
@@ -526,6 +498,34 @@ impl Request {
 				}
 			},
 		}
+	}
+
+	fn post(&self) -> Result<Vec<u8>, io::Error> {
+		let _path = &self.path;
+		let headers = &self.headers;
+		let _options = &self.options;
+		let status_line = String::from("HTTP/1.1 200 OK");
+
+		if !headers.contains_key("Authorization") {
+			return Ok(self.get_401());
+		}
+		let given_token = &headers["Authorization"].trim_prefix("Bearer ");
+		let config = Config::get_config();
+
+		if given_token != &config.token {
+			return Ok(self.get_401());
+		}
+
+		let contents = "authorized!";
+
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: application/json\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			contents
+		);
+
+		return Ok(content_text.bytes().collect());
 	}
 
 	/// Fetch a path using `Fetch`'s `Method`
