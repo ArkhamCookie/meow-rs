@@ -4,6 +4,7 @@ use std::net::{TcpListener, TcpStream};
 use crate::request::Request;
 use crate::threads::ThreadPool;
 
+mod config;
 mod request;
 mod threads;
 mod types;
