@@ -72,6 +72,22 @@ impl Request {
 		}
 	}
 
+	fn get_401(&self) -> Vec<u8> {
+		let status_line = String::from("HTTP/1.1 401 Unauthorized");
+		let file_type = "text/html";
+		let contents = fs::read_to_string("./web/html/401.html")
+			.expect("should be able to find and read 401 page");
+		let content_text = format!(
+			"{}\r\nContent-Length: {}\r\nContent-Type: {}\r\n\r\n{}",
+			status_line,
+			contents.len(),
+			file_type,
+			contents
+		);
+
+		content_text.bytes().collect()
+	}
+
 	fn get_404(&self) -> Vec<u8> {
 		let status_line = String::from("HTTP/1.1 404 Not Found");
 		let file_type = "text/html";
