@@ -248,8 +248,8 @@ impl Request {
 
 	fn get_path(&self) -> Vec<u8> {
 		let path = &self.path;
-		let options = &self.options;
 		let headers = &self.headers;
+		let options = &self.options;
 		let mut status_line = String::from("HTTP/1.1 200 OK");
 		let mut file_type = None;
 
