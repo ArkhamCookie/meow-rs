@@ -3,6 +3,7 @@ use std::fs;
 use std::io::{self, BufRead, BufReader};
 use std::net::TcpStream;
 
+use crate::config::Config;
 use crate::types::{Method, RandomImageOutput};
 use crate::utils;
 
@@ -417,6 +418,26 @@ impl Request {
 		content_text.bytes().collect()
 	}
 
+	fn post(&self) -> Result<Vec<u8>, io::Error> {
+		let _path = &self.path;
+		let headers = &self.headers;
+		let _options = &self.options;
+
+		if !headers.contains_key("Authorization") {
+			return Ok(self.get_401());
+		}
+		let given_token = &headers["Authorization"].trim_prefix("Bearer ");
+		let config = Config::get_config();
+
+		if given_token != &config.token {
+			return Ok(self.get_401());
+		}
+
+		let content_text = "authorized!";
+
+		return Ok(content_text.bytes().collect());
+	}
+
 	/// Returns `Response` or `Vec<u8>` as `Result`
 	///
 	/// TODO: Better docs
@@ -502,6 +523,7 @@ impl Request {
 	/// Fetch a path using `Fetch`'s `Method`
 	pub(crate) fn fetch(&self) -> Result<Vec<u8>, io::Error> {
 		match self.method {
+			Method::POST => self.post(),
 			Method::GET => self.get(),
 		}
 	}
